@@ -1,0 +1,4 @@
+com.web.schoolmaster.shared-androidMain-0 D:\Shaili\Projects\Web\shared\build\generated\updated_navigation_xml\androidMain\res
+com.web.schoolmaster.shared-packageAndroidMainResources-1 D:\Shaili\Projects\Web\shared\build\intermediates\incremental\androidMain\packageAndroidMainResources\merged.dir
+com.web.schoolmaster.shared-packageAndroidMainResources-2 D:\Shaili\Projects\Web\shared\build\intermediates\incremental\androidMain\packageAndroidMainResources\stripped.dir
+com.web.schoolmaster.shared-packageAndroidMainResources-3 D:\Shaili\Projects\Web\shared\build\intermediates\packaged_res\androidMain\packageAndroidMainResources\res
