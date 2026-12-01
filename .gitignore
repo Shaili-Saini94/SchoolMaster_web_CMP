@@ -1,9 +1,8 @@
 # Gradle
 .gradle/
+**/build/
 *.work.bin
 *.bin
-**/build/
-build/
 
 # Kotlin
 .kotlin/
@@ -18,17 +17,5 @@ captures
 .cxx
 xcuserdata
 
-# Xcode
-*.xcodeproj/*
-!*.xcodeproj/project.pbxproj
-!*.xcodeproj/xcshareddata/
-!*.xcodeproj/project.xcworkspace/
-!*.xcworkspace/contents.xcworkspacedata
-**/xcshareddata/WorkspaceSettings.xcsettings
-
-# Node
-node_modules/
-
-# OS
-.DS_Store
-Thumbs.db
+# Kotlin generated files
+*.class
