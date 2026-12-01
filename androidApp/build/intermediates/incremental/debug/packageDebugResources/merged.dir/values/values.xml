@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="border_color">#CBD5E1</color>
+    <color name="primary_navy">#101942</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="text_dark">#0F172A</color>
+    <color name="text_label">#334155</color>
+    <color name="text_muted">#64748B</color>
     <string name="app_name">Web_SchoolMaster</string>
 </resources>

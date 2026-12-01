@@ -1,19 +1,34 @@
-*.iml
-.kotlin
-.gradle
+# Gradle
+.gradle/
+*.work.bin
+*.bin
 **/build/
-xcuserdata
-!src/**/build/
+build/
+
+# Kotlin
+.kotlin/
+kotlin-js-store/
+
+# IDE & Config
+.idea/
+*.iml
 local.properties
-.idea
-.DS_Store
 captures
 .externalNativeBuild
 .cxx
+xcuserdata
+
+# Xcode
 *.xcodeproj/*
 !*.xcodeproj/project.pbxproj
 !*.xcodeproj/xcshareddata/
 !*.xcodeproj/project.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
+
+# Node
 node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

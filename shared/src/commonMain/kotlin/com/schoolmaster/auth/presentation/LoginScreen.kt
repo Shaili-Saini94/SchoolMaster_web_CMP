@@ -1,5 +1,6 @@
 package com.schoolmaster.auth.presentation
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -16,6 +19,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import web_schoolmaster.shared.generated.resources.*
 
 @Composable
 fun LoginScreen(
@@ -30,41 +36,106 @@ fun LoginScreen(
         }
     }
 
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        Card(
+        // Left Column (Dark Navy Branding Panel)
+        Box(
             modifier = Modifier
-                .widthIn(max = 440.dp)
-                .fillMaxWidth(0.9f)
-                .padding(16.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Color(0xFF101942))
+                .padding(48.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Top: Logo
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.user_icon),
+                        contentDescription = "UserBase Logo",
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Text(
+                        text = stringResource(Res.string.app_name),
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Center: Login Illustration Graphic
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.login_illustration),
+                        contentDescription = "Login Illustration",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+
+                // Bottom: Headline & Subtitle
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(Res.string.login_headline),
+                        color = Color.White,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 38.sp
+                    )
+                    Text(
+                        text = stringResource(Res.string.login_subtitle),
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
+                    )
+                }
+            }
+        }
+
+        // Right Column (White Login Form Panel)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Color.White),
+            contentAlignment = Alignment.Center
         ) {
             Column(
                 modifier = Modifier
-                    .padding(32.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .padding(48.dp),
+                horizontalAlignment = Alignment.Start
             ) {
                 Text(
-                    text = "Welcome Back",
+                    text = stringResource(Res.string.welcome_back),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = Color(0xFF0F172A)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Sign in to SchoolMaster Portal",
+                    text = stringResource(Res.string.sign_in_subtitle),
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF64748B)
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
                 if (state.generalError != null) {
                     Surface(
@@ -81,29 +152,61 @@ fun LoginScreen(
                     }
                 }
 
+                // Email field
+                Text(
+                    text = stringResource(Res.string.email_label),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF334155),
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
                 OutlinedTextField(
                     value = state.email,
                     onValueChange = { viewModel.onEvent(LoginUiEvent.EmailChanged(it)) },
-                    label = { Text("Email Address") },
+                    placeholder = { Text(stringResource(Res.string.email_placeholder), color = Color(0xFF94A3B8)) },
                     isError = state.emailError != null,
                     supportingText = { if (state.emailError != null) Text(state.emailError!!, color = MaterialTheme.colorScheme.error) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF101942),
+                        unfocusedBorderColor = Color(0xFFCBD5E1)
+                    )
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Password header with Forgot password link
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(Res.string.password_label),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF334155)
+                    )
+                    TextButton(
+                        onClick = { /* Handle Forgot Password */ },
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.forgot_password),
+                            fontSize = 13.sp,
+                            color = Color(0xFF101942),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
 
                 OutlinedTextField(
                     value = state.password,
                     onValueChange = { viewModel.onEvent(LoginUiEvent.PasswordChanged(it)) },
-                    label = { Text("Password") },
-                    trailingIcon = {
-                        TextButton(onClick = { viewModel.onEvent(LoginUiEvent.TogglePasswordVisibility) }) {
-                            Text(if (state.isPasswordVisible) "Hide" else "Show", fontSize = 12.sp)
-                        }
-                    },
+                    placeholder = { Text(stringResource(Res.string.password_placeholder), color = Color(0xFF94A3B8)) },
                     visualTransformation = if (state.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     isError = state.passwordError != null,
                     supportingText = { if (state.passwordError != null) Text(state.passwordError!!, color = MaterialTheme.colorScheme.error) },
@@ -111,33 +214,14 @@ fun LoginScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { viewModel.onEvent(LoginUiEvent.SubmitLogin) }),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF101942),
+                        unfocusedBorderColor = Color(0xFFCBD5E1)
+                    )
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Checkbox(
-                            checked = state.rememberMe,
-                            onCheckedChange = { viewModel.onEvent(LoginUiEvent.ToggleRememberMe(it)) }
-                        )
-                        Text(text = "Remember me", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    }
-
-                    TextButton(onClick = { /* Handle Forgot Password */ }) {
-                        Text(text = "Forgot password?", fontSize = 14.sp)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
                 Button(
                     onClick = { viewModel.onEvent(LoginUiEvent.SubmitLogin) },
@@ -145,18 +229,31 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF101942),
+                        contentColor = Color.White
+                    )
                 ) {
                     if (state.isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = Color.White,
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text(text = "Sign In", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(Res.string.sign_in), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = stringResource(Res.string.demo_hint),
+                    fontSize = 12.sp,
+                    color = Color(0xFF64748B),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
         }
     }

@@ -19,7 +19,23 @@ internal val Res.drawable.compose_multiplatform: DrawableResource by lazy {
       ))
     }
 
+@delegate:ResourceContentHash(1_706_161_737)
+internal val Res.drawable.login_illustration: DrawableResource by lazy {
+      DrawableResource("drawable:login_illustration", setOf(
+        ResourceItem(setOf(), "${MD}drawable/login_illustration.xml", -1, -1),
+      ))
+    }
+
+@delegate:ResourceContentHash(-1_159_436_494)
+internal val Res.drawable.user_icon: DrawableResource by lazy {
+      DrawableResource("drawable:user_icon", setOf(
+        ResourceItem(setOf(), "${MD}drawable/user_icon.xml", -1, -1),
+      ))
+    }
+
 @InternalResourceApi
 internal fun _collectCommonMainDrawable0Resources(map: MutableMap<String, DrawableResource>) {
   map.put("compose_multiplatform", Res.drawable.compose_multiplatform)
+  map.put("login_illustration", Res.drawable.login_illustration)
+  map.put("user_icon", Res.drawable.user_icon)
 }
