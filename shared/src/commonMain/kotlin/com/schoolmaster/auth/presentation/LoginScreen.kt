@@ -126,7 +126,7 @@ fun LoginScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Image(
-                        painter = painterResource(Res.drawable.user_icon),
+                        painter = painterResource(Res.drawable.school_master_logo),
                         contentDescription = "UserBase Logo",
                         modifier = Modifier.size(36.dp)
                     )
@@ -154,7 +154,7 @@ fun LoginScreen(
                     )
 
                     // Pulsing plus button badge on illustration
-                    Surface(
+                    /*Surface(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(end = 40.dp, top = 20.dp)
@@ -167,7 +167,7 @@ fun LoginScreen(
                         Box(contentAlignment = Alignment.Center) {
                             PlusIcon(tint = Color.White)
                         }
-                    }
+                    }*/
                 }
 
                 // Bottom: Headline & Subtitle
