@@ -1,7 +1,0 @@
-com.web.schoolmaster.androidApp-pngs-0 D:\Shaili\Projects\Web\androidApp\build\generated\res\pngs\debug
-com.web.schoolmaster.androidApp-updated_navigation_xml-1 D:\Shaili\Projects\Web\androidApp\build\generated\updated_navigation_xml\debug
-com.web.schoolmaster.androidApp-packageDebugResources-2 D:\Shaili\Projects\Web\androidApp\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-com.web.schoolmaster.androidApp-packageDebugResources-3 D:\Shaili\Projects\Web\androidApp\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-com.web.schoolmaster.androidApp-debug-4 D:\Shaili\Projects\Web\androidApp\build\intermediates\merged_res\debug\mergeDebugResources
-com.web.schoolmaster.androidApp-debug-5 D:\Shaili\Projects\Web\androidApp\src\debug\res
-com.web.schoolmaster.androidApp-main-6 D:\Shaili\Projects\Web\androidApp\src\main\res
