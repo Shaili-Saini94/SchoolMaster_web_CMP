@@ -1,0 +1,8 @@
+<resources>
+    <color name="primary_navy">#101942</color>
+    <color name="text_dark">#0F172A</color>
+    <color name="text_muted">#64748B</color>
+    <color name="text_label">#334155</color>
+    <color name="border_color">#CBD5E1</color>
+    <color name="surface_white">#FFFFFF</color>
+</resources>
