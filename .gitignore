@@ -48,3 +48,24 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Gradle
+.gradle/
+**/build/
+*.work.bin
+*.bin
+
+# Kotlin
+.kotlin/
+kotlin-js-store/
+
+# IDE & Config
+.idea/
+*.iml
+local.properties
+captures
+.externalNativeBuild
+.cxx
+xcuserdata
+
+# Kotlin generated files
+*.class
