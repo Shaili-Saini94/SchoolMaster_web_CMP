@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">UserBase</string>
+    <string name="login_headline">Manage your team in one place.</string>
+    <string name="login_subtitle">Add people, review who has access, and remove accounts you no longer need.</string>
+    <string name="welcome_back">Welcome back</string>
+    <string name="sign_in_subtitle">Sign in to manage users.</string>
+    <string name="email_label">Email</string>
+    <string name="email_placeholder">you@company.com</string>
+    <string name="password_label">Password</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="password_placeholder">At least 4 characters</string>
+    <string name="sign_in">Sign in</string>
+    <string name="demo_hint">Demo: any email and a password of 4+ characters.</string>
+</resources>
