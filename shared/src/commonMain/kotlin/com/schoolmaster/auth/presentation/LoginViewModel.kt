@@ -39,15 +39,24 @@ class LoginViewModel : ViewModel() {
     private fun validateAndLogin() {
         val currentState = _uiState.value
         val emailTrimmed = currentState.email.trim()
+        val password = currentState.password
 
+        val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
         val emailError = when {
             emailTrimmed.isBlank() -> "Email cannot be empty"
-            !emailTrimmed.contains("@") || !emailTrimmed.contains(".") -> "Enter a valid email address"
+            !emailRegex.matches(emailTrimmed) -> "Enter a valid email address"
             else -> null
         }
 
+        val hasLength = password.length >= 6
+        val hasUppercase = password.any { it.isUpperCase() }
+        val hasSpecial = password.any { !it.isLetterOrDigit() }
+        val hasDigit = password.any { it.isDigit() }
+
         val passwordError = when {
-            currentState.password.length < 6 -> "Password must be at least 6 characters"
+            password.isBlank() -> "Password cannot be empty"
+            !hasLength || !hasUppercase || !hasSpecial || !hasDigit ->
+                "Must be ≥ 6 chars, with 1 capital letter, 1 special character & 1 digit"
             else -> null
         }
 
@@ -62,11 +71,8 @@ class LoginViewModel : ViewModel() {
                 // Simulate network authentication request
                 kotlinx.coroutines.delay(1500)
 
-                if (emailTrimmed == "admin@schoolmaster.com" && currentState.password == "password123") {
-                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
-                } else {
-                    _uiState.update { it.copy(isLoading = false, generalError = "Invalid email or password (try admin@schoolmaster.com / password123)") }
-                }
+                // Accept any valid email and properly validated password
+                _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, generalError = e.message ?: "An unexpected error occurred") }
             }
