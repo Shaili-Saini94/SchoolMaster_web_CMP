@@ -29,10 +29,24 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.web.schoolmaster.shared.Res
+import com.web.schoolmaster.shared.app_name
+import com.web.schoolmaster.shared.demo_hint
+import com.web.schoolmaster.shared.email_label
+import com.web.schoolmaster.shared.email_placeholder
+import com.web.schoolmaster.shared.forgot_password
+import com.web.schoolmaster.shared.login_headline
+import com.web.schoolmaster.shared.login_illustration
+import com.web.schoolmaster.shared.login_subtitle
+import com.web.schoolmaster.shared.password_label
+import com.web.schoolmaster.shared.password_placeholder
+import com.web.schoolmaster.shared.school_master_logo
+import com.web.schoolmaster.shared.sign_in
+import com.web.schoolmaster.shared.sign_in_subtitle
+import com.web.schoolmaster.shared.welcome_back
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import web_schoolmaster.shared.generated.resources.*
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable

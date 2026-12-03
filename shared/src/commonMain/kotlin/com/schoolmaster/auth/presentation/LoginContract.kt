@@ -12,6 +12,42 @@ data class LoginUiState(
     val isLoginSuccessful: Boolean = false
 )
 
+data class CreateSchoolUiState(
+    val schoolName: String = "",
+    val schoolNameError: String? = null,
+    val usdiseCode: String = "",
+    val usdiseCodeError: String? = null,
+    val schoolCategoryName: String = "",
+    val schoolCategoryNameError: String? = null,
+    val schoolTypeName: String = "",
+    val schoolTypeNameError: String? = null,
+    val stateName: String = "",
+    val stateNameError: String? = null,
+    val districtName: String = "",
+    val districtNameError: String? = null,
+    val blockName: String = "",
+    val blockNameError: String? = null,
+    val villageName: String = "",
+    val villageNameError: String? = null,
+    val clusterName: String = "",
+    val clusterNameError: String? = null,
+    val locationName: String = "",
+    val locationNameError: String? = null,
+    val stateManagementName: String = "",
+    val stateManagementError: String? = null,
+    val nationalManagementName: String = "",
+    val nationalManagementError: String? = null,
+    val schoolStatusName: String = "",
+    val schoolStatusNameError: String? = null,
+    val regionName: String = "",
+    val regionNameError: String? = null,
+    val isPmShriName: String = "",
+    val isPmShriNameError: String? = null,
+    val isLoading: Boolean = false,
+    val generalError: String? = null,
+    val isCreateSuccessful: Boolean = false
+)
+
 sealed interface LoginUiEvent {
     data class EmailChanged(val email: String) : LoginUiEvent
     data class PasswordChanged(val password: String) : LoginUiEvent
@@ -19,4 +55,12 @@ sealed interface LoginUiEvent {
     data class ToggleRememberMe(val checked: Boolean) : LoginUiEvent
     object SubmitLogin : LoginUiEvent
     object ClearError : LoginUiEvent
+}
+
+sealed interface CreateSchoolUiEvent {
+    data class SchoolNameChanged(val schoolName: String) : CreateSchoolUiEvent
+    data class UdiseCodeChanged(val udiseCode: String) : CreateSchoolUiEvent
+    data class ToggleRememberMe(val checked: Boolean) : CreateSchoolUiEvent
+    object SubmitLogin : CreateSchoolUiEvent
+    object ClearError : CreateSchoolUiEvent
 }
