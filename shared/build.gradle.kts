@@ -73,6 +73,11 @@ kotlin {
     }
 }
 
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.web.schoolmaster.shared"
+}
+
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }

@@ -11,4 +11,6 @@
     <string name="password_placeholder">At least 4 characters</string>
     <string name="sign_in">Sign in</string>
     <string name="demo_hint">Demo: any email and a password of 4+ characters.</string>
+    <string name="school_udise_code">School UDISE Code</string>
+    <string name="school_name">School name</string>
 </resources>
