@@ -44,6 +44,7 @@ fun DashboardScreen(
     userEmail: String = "admin@example.com",
     // Callback invoked when the "Add School" button is clicked; App.kt routes to CreateSchoolScreen.
     onAddSchool: () -> Unit,
+    onUpdateSchool: () -> Unit,
     onLogout: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -54,11 +55,46 @@ fun DashboardScreen(
 
     val initialUsers = remember {
         mutableStateListOf(
-            WorkspaceUser("1", "Kenji Watanabe", "kenji.w@example.com", UserRole.Viewer, "22 Nov 2026", Color(0xFF64748B)),
-            WorkspaceUser("2", "Sofia Martins", "sofia.martins@example.com", UserRole.Editor, "15 Nov 2026", Color(0xFF3B82F6)),
-            WorkspaceUser("3", "Daniel Brooks", "daniel.brooks@example.com", UserRole.Viewer, "03 Nov 2026", Color(0xFF10B981)),
-            WorkspaceUser("4", "Meera Iyer", "meera.iyer@example.com", UserRole.Editor, "28 Oct 2026", Color(0xFFEC4899)),
-            WorkspaceUser("5", "Aarav Sharma", "aarav.sharma@example.com", UserRole.Admin, "12 Oct 2026", Color(0xFFD97706))
+            WorkspaceUser(
+                "1",
+                "Kenji Watanabe",
+                "kenji.w@example.com",
+                UserRole.Viewer,
+                "22 Nov 2026",
+                Color(0xFF64748B)
+            ),
+            WorkspaceUser(
+                "2",
+                "Sofia Martins",
+                "sofia.martins@example.com",
+                UserRole.Editor,
+                "15 Nov 2026",
+                Color(0xFF3B82F6)
+            ),
+            WorkspaceUser(
+                "3",
+                "Daniel Brooks",
+                "daniel.brooks@example.com",
+                UserRole.Viewer,
+                "03 Nov 2026",
+                Color(0xFF10B981)
+            ),
+            WorkspaceUser(
+                "4",
+                "Meera Iyer",
+                "meera.iyer@example.com",
+                UserRole.Editor,
+                "28 Oct 2026",
+                Color(0xFFEC4899)
+            ),
+            WorkspaceUser(
+                "5",
+                "Aarav Sharma",
+                "aarav.sharma@example.com",
+                UserRole.Admin,
+                "12 Oct 2026",
+                Color(0xFFD97706)
+            )
         )
     }
 
@@ -203,19 +239,19 @@ fun DashboardScreen(
                     )
                 }
 
-               /* Button(
-                    onClick = { showAddUserDialog = true },
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF101942),
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    PlusIcon(tint = Color.White)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Add user", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }*/
+                /* Button(
+                     onClick = { showAddUserDialog = true },
+                     shape = RoundedCornerShape(8.dp),
+                     colors = ButtonDefaults.buttonColors(
+                         containerColor = Color(0xFF101942),
+                         contentColor = Color.White
+                     ),
+                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                 ) {
+                     PlusIcon(tint = Color.White)
+                     Spacer(modifier = Modifier.width(8.dp))
+                     Text(text = "Add user", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                 }*/
 
                 Button(
                     // Trigger navigation; App.kt handles switching to CreateSchoolScreen.
@@ -294,7 +330,13 @@ fun DashboardScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search by name or email", color = Color(0xFF94A3B8), fontSize = 13.sp) },
+                            placeholder = {
+                                Text(
+                                    "Search by name or email",
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 13.sp
+                                )
+                            },
                             leadingIcon = { SearchIcon(tint = Color(0xFF94A3B8)) },
                             singleLine = true,
                             modifier = Modifier.width(320.dp),
@@ -328,10 +370,18 @@ fun DashboardScreen(
                             )
 
                             IconButton(onClick = { isGridView = false }) {
-                                MenuIcon(tint = if (!isGridView) Color(0xFF101942) else Color(0xFF94A3B8))
+                                MenuIcon(
+                                    tint = if (!isGridView) Color(0xFF101942) else Color(
+                                        0xFF94A3B8
+                                    )
+                                )
                             }
                             IconButton(onClick = { isGridView = true }) {
-                                GridIcon(tint = if (isGridView) Color(0xFF101942) else Color(0xFF94A3B8))
+                                GridIcon(
+                                    tint = if (isGridView) Color(0xFF101942) else Color(
+                                        0xFF94A3B8
+                                    )
+                                )
                             }
                         }
                     }
@@ -346,10 +396,34 @@ fun DashboardScreen(
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("USER", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B), modifier = Modifier.weight(2f))
-                        Text("ROLE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B), modifier = Modifier.weight(1f))
-                        Text("ADDED", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B), modifier = Modifier.weight(1f))
-                        Text("ACTIONS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B), modifier = Modifier.width(90.dp))
+                        Text(
+                            "USER",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF64748B),
+                            modifier = Modifier.weight(2f)
+                        )
+                        Text(
+                            "ROLE",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF64748B),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "ADDED",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF64748B),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "ACTIONS",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF64748B),
+                            modifier = Modifier.width(90.dp)
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -362,6 +436,7 @@ fun DashboardScreen(
                         items(items = filteredUsers, key = { it.id }) { user ->
                             UserRowItem(
                                 user = user,
+                                onEdit = { onUpdateSchool() },
                                 onDelete = { initialUsers.remove(user) }
                             )
                         }
@@ -407,7 +482,10 @@ fun StatCard(
             .height(90.dp),
         shape = RoundedCornerShape(12.dp),
         color = Color.White,
-        border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) Color(0xFF101942) else Color(0xFFE2E8F0)),
+        border = BorderStroke(
+            if (isSelected) 2.dp else 1.dp,
+            if (isSelected) Color(0xFF101942) else Color(0xFFE2E8F0)
+        ),
         shadowElevation = if (isSelected) 2.dp else 0.dp
     ) {
         Row(
@@ -447,6 +525,7 @@ fun StatCard(
 @Composable
 fun UserRowItem(
     user: WorkspaceUser,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Row(
@@ -521,6 +600,22 @@ fun UserRowItem(
 
         Box(modifier = Modifier.width(90.dp), contentAlignment = Alignment.CenterStart) {
             OutlinedButton(
+                onClick = onEdit,
+                shape = RoundedCornerShape(6.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFF1B72F6)
+                ),
+                border = BorderStroke(1.dp, Color(0xFF4581F6))
+            ) {
+                EditIcon(tint = Color(0xFF1B72F6))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = "Edit", fontSize = 12.sp)
+            }
+        }
+
+        Box(modifier = Modifier.width(90.dp), contentAlignment = Alignment.CenterStart) {
+            OutlinedButton(
                 onClick = onDelete,
                 shape = RoundedCornerShape(6.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -565,7 +660,12 @@ fun AddUserDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Role", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFF334155))
+                Text(
+                    "Role",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF334155)
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     UserRole.entries.forEach { role ->
                         FilterChip(
@@ -611,8 +711,20 @@ fun SchoolIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
             }
             drawPath(path = path, color = tint)
             val strokeWidth = 2f.dp.toPx()
-            drawLine(tint, Offset(size.width * 0.3f, size.height * 0.48f), Offset(size.width * 0.3f, size.height * 0.8f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(size.width * 0.7f, size.height * 0.48f), Offset(size.width * 0.7f, size.height * 0.8f), strokeWidth, StrokeCap.Round)
+            drawLine(
+                tint,
+                Offset(size.width * 0.3f, size.height * 0.48f),
+                Offset(size.width * 0.3f, size.height * 0.8f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.7f, size.height * 0.48f),
+                Offset(size.width * 0.7f, size.height * 0.8f),
+                strokeWidth,
+                StrokeCap.Round
+            )
         }
     }
 }
@@ -622,10 +734,34 @@ fun LogoutIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(14.dp)) {
             val strokeWidth = 2f.dp.toPx()
-            drawArc(tint, startAngle = 90f, sweepAngle = 180f, useCenter = false, style = Stroke(width = strokeWidth))
-            drawLine(tint, Offset(size.width * 0.5f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(size.width * 0.75f, size.height * 0.25f), Offset(size.width, size.height * 0.5f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(size.width * 0.75f, size.height * 0.75f), Offset(size.width, size.height * 0.5f), strokeWidth, StrokeCap.Round)
+            drawArc(
+                tint,
+                startAngle = 90f,
+                sweepAngle = 180f,
+                useCenter = false,
+                style = Stroke(width = strokeWidth)
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.5f, size.height * 0.5f),
+                Offset(size.width, size.height * 0.5f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.75f, size.height * 0.25f),
+                Offset(size.width, size.height * 0.5f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.75f, size.height * 0.75f),
+                Offset(size.width, size.height * 0.5f),
+                strokeWidth,
+                StrokeCap.Round
+            )
         }
     }
 }
@@ -635,8 +771,20 @@ fun PlusIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Box(modifier = modifier.size(18.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(14.dp)) {
             val strokeWidth = 2.5f.dp.toPx()
-            drawLine(tint, Offset(size.width * 0.15f, size.height * 0.5f), Offset(size.width * 0.85f, size.height * 0.5f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(size.width * 0.5f, size.height * 0.15f), Offset(size.width * 0.5f, size.height * 0.85f), strokeWidth, StrokeCap.Round)
+            drawLine(
+                tint,
+                Offset(size.width * 0.15f, size.height * 0.5f),
+                Offset(size.width * 0.85f, size.height * 0.5f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.5f, size.height * 0.15f),
+                Offset(size.width * 0.5f, size.height * 0.85f),
+                strokeWidth,
+                StrokeCap.Round
+            )
         }
     }
 }
@@ -648,10 +796,24 @@ fun GroupIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
             drawCircle(tint, radius = 4f, center = Offset(size.width * 0.5f, size.height * 0.3f))
             val path = Path().apply {
                 moveTo(size.width * 0.15f, size.height * 0.85f)
-                quadraticTo(size.width * 0.15f, size.height * 0.55f, size.width * 0.5f, size.height * 0.55f)
-                quadraticTo(size.width * 0.85f, size.height * 0.55f, size.width * 0.85f, size.height * 0.85f)
+                quadraticTo(
+                    size.width * 0.15f,
+                    size.height * 0.55f,
+                    size.width * 0.5f,
+                    size.height * 0.55f
+                )
+                quadraticTo(
+                    size.width * 0.85f,
+                    size.height * 0.55f,
+                    size.width * 0.85f,
+                    size.height * 0.85f
+                )
             }
-            drawPath(path = path, color = tint, style = Stroke(width = 2f.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(
+                path = path,
+                color = tint,
+                style = Stroke(width = 2f.dp.toPx(), cap = StrokeCap.Round)
+            )
         }
     }
 }
@@ -664,8 +826,18 @@ fun ShieldIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
                 moveTo(size.width * 0.5f, size.height * 0.1f)
                 lineTo(size.width * 0.9f, size.height * 0.25f)
                 lineTo(size.width * 0.9f, size.height * 0.6f)
-                quadraticTo(size.width * 0.9f, size.height * 0.9f, size.width * 0.5f, size.height * 0.95f)
-                quadraticTo(size.width * 0.1f, size.height * 0.9f, size.width * 0.1f, size.height * 0.6f)
+                quadraticTo(
+                    size.width * 0.9f,
+                    size.height * 0.9f,
+                    size.width * 0.5f,
+                    size.height * 0.95f
+                )
+                quadraticTo(
+                    size.width * 0.1f,
+                    size.height * 0.9f,
+                    size.width * 0.1f,
+                    size.height * 0.6f
+                )
                 lineTo(size.width * 0.1f, size.height * 0.25f)
                 close()
             }
@@ -679,8 +851,20 @@ fun PencilIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
     Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(14.dp)) {
             val strokeWidth = 2f.dp.toPx()
-            drawLine(tint, Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(size.width * 0.1f, size.height * 0.9f), Offset(size.width * 0.3f, size.height * 0.7f), strokeWidth, StrokeCap.Round)
+            drawLine(
+                tint,
+                Offset(size.width * 0.2f, size.height * 0.8f),
+                Offset(size.width * 0.8f, size.height * 0.2f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.1f, size.height * 0.9f),
+                Offset(size.width * 0.3f, size.height * 0.7f),
+                strokeWidth,
+                StrokeCap.Round
+            )
         }
     }
 }
@@ -690,7 +874,13 @@ fun EyeIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
     Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(16.dp)) {
             val strokeWidth = 2f.dp.toPx()
-            drawArc(tint, startAngle = 0f, sweepAngle = 360f, useCenter = false, style = Stroke(width = strokeWidth))
+            drawArc(
+                tint,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = strokeWidth)
+            )
             drawCircle(tint, radius = 3f, center = center)
         }
     }
@@ -701,8 +891,19 @@ fun SearchIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
     Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(14.dp)) {
             val strokeWidth = 2f.dp.toPx()
-            drawCircle(tint, radius = size.width * 0.35f, center = Offset(size.width * 0.4f, size.height * 0.4f), style = Stroke(width = strokeWidth))
-            drawLine(tint, Offset(size.width * 0.65f, size.height * 0.65f), Offset(size.width * 0.95f, size.height * 0.95f), strokeWidth, StrokeCap.Round)
+            drawCircle(
+                tint,
+                radius = size.width * 0.35f,
+                center = Offset(size.width * 0.4f, size.height * 0.4f),
+                style = Stroke(width = strokeWidth)
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.65f, size.height * 0.65f),
+                Offset(size.width * 0.95f, size.height * 0.95f),
+                strokeWidth,
+                StrokeCap.Round
+            )
         }
     }
 }
@@ -712,9 +913,27 @@ fun MenuIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
     Box(modifier = modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(16.dp)) {
             val strokeWidth = 2f.dp.toPx()
-            drawLine(tint, Offset(0f, size.height * 0.2f), Offset(size.width, size.height * 0.2f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(0f, size.height * 0.8f), Offset(size.width, size.height * 0.8f), strokeWidth, StrokeCap.Round)
+            drawLine(
+                tint,
+                Offset(0f, size.height * 0.2f),
+                Offset(size.width, size.height * 0.2f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(0f, size.height * 0.5f),
+                Offset(size.width, size.height * 0.5f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(0f, size.height * 0.8f),
+                Offset(size.width, size.height * 0.8f),
+                strokeWidth,
+                StrokeCap.Round
+            )
         }
     }
 }
@@ -724,10 +943,26 @@ fun GridIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
     Box(modifier = modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(16.dp)) {
             val sizeBox = size.width * 0.4f
-            drawRect(tint, topLeft = Offset(0f, 0f), size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox))
-            drawRect(tint, topLeft = Offset(sizeBox * 1.5f, 0f), size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox))
-            drawRect(tint, topLeft = Offset(0f, sizeBox * 1.5f), size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox))
-            drawRect(tint, topLeft = Offset(sizeBox * 1.5f, sizeBox * 1.5f), size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox))
+            drawRect(
+                tint,
+                topLeft = Offset(0f, 0f),
+                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
+            )
+            drawRect(
+                tint,
+                topLeft = Offset(sizeBox * 1.5f, 0f),
+                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
+            )
+            drawRect(
+                tint,
+                topLeft = Offset(0f, sizeBox * 1.5f),
+                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
+            )
+            drawRect(
+                tint,
+                topLeft = Offset(sizeBox * 1.5f, sizeBox * 1.5f),
+                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
+            )
         }
     }
 }
@@ -737,9 +972,74 @@ fun TrashIcon(modifier: Modifier = Modifier, tint: Color = Color.Red) {
     Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(12.dp)) {
             val strokeWidth = 1.8f.dp.toPx()
-            drawLine(tint, Offset(size.width * 0.2f, size.height * 0.3f), Offset(size.width * 0.8f, size.height * 0.3f), strokeWidth, StrokeCap.Round)
-            drawLine(tint, Offset(size.width * 0.4f, size.height * 0.1f), Offset(size.width * 0.6f, size.height * 0.1f), strokeWidth, StrokeCap.Round)
-            drawRect(tint, topLeft = Offset(size.width * 0.3f, size.height * 0.4f), size = androidx.compose.ui.geometry.Size(size.width * 0.4f, size.height * 0.5f), style = Stroke(width = strokeWidth))
+            drawLine(
+                tint,
+                Offset(size.width * 0.2f, size.height * 0.3f),
+                Offset(size.width * 0.8f, size.height * 0.3f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawLine(
+                tint,
+                Offset(size.width * 0.4f, size.height * 0.1f),
+                Offset(size.width * 0.6f, size.height * 0.1f),
+                strokeWidth,
+                StrokeCap.Round
+            )
+            drawRect(
+                tint,
+                topLeft = Offset(size.width * 0.3f, size.height * 0.4f),
+                size = androidx.compose.ui.geometry.Size(size.width * 0.4f, size.height * 0.5f),
+                style = Stroke(width = strokeWidth)
+            )
+        }
+    }
+}
+
+@Composable
+fun EditIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = Color(0xFF101942)
+) {
+    Box(
+        modifier = modifier.size(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(14.dp)) {
+            val strokeWidth = 1.6f.dp.toPx()
+
+            // Document / square outline
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset(
+                    size.width * 0.12f,
+                    size.height * 0.12f
+                ),
+                size = androidx.compose.ui.geometry.Size(
+                    size.width * 0.62f,
+                    size.height * 0.76f
+                ),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                style = Stroke(width = strokeWidth)
+            )
+
+            // Edit symbol overlapping the square
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.42f, size.height * 0.66f),
+                end = Offset(size.width * 0.85f, size.height * 0.23f),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round
+            )
+
+            // Edit tip
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.42f, size.height * 0.66f),
+                end = Offset(size.width * 0.38f, size.height * 0.79f),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round
+            )
         }
     }
 }

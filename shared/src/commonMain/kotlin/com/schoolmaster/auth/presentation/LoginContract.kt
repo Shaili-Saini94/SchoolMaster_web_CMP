@@ -60,7 +60,19 @@ sealed interface LoginUiEvent {
 sealed interface CreateSchoolUiEvent {
     data class SchoolNameChanged(val schoolName: String) : CreateSchoolUiEvent
     data class UdiseCodeChanged(val udiseCode: String) : CreateSchoolUiEvent
-    data class ToggleRememberMe(val checked: Boolean) : CreateSchoolUiEvent
-    object SubmitLogin : CreateSchoolUiEvent
+    data class SchoolCategoryChanged(val schoolCategory: String) : CreateSchoolUiEvent
+    data class SchoolTypeChanged(val schoolType: String) : CreateSchoolUiEvent
+    data class StateChanged(val state: String) : CreateSchoolUiEvent
+    data class DistrictChanged(val district: String) : CreateSchoolUiEvent
+    data class BlockChanged(val block: String) : CreateSchoolUiEvent
+    data class VillageChanged(val village: String) : CreateSchoolUiEvent
+    data class ClusterChanged(val cluster: String) : CreateSchoolUiEvent
+    data class LocationChanged(val location: String) : CreateSchoolUiEvent
+    data class StateManagementChanged(val stateManagement: String) : CreateSchoolUiEvent
+    data class NationalManagementChanged(val nationalManagement: String) : CreateSchoolUiEvent
+    data class SchoolStatusChanged(val schoolStatus: String) : CreateSchoolUiEvent
+    data class RegionChanged(val region: String) : CreateSchoolUiEvent
+    data class IsPmShriChanged(val isPmShri: String) : CreateSchoolUiEvent
+    object SubmitSchoolDetails : CreateSchoolUiEvent
     object ClearError : CreateSchoolUiEvent
 }
