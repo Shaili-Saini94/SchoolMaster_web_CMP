@@ -11,27 +11,58 @@ import kotlinx.coroutines.launch
 class LoginViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
+
+    private val _uiCreateState = MutableStateFlow(CreateSchoolUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    val uiCreateSchoolState: StateFlow<CreateSchoolUiState> = _uiCreateState.asStateFlow()
+
+    fun reset() {
+        _uiState.value = LoginUiState()
+    }
 
     fun onEvent(event: LoginUiEvent) {
         when (event) {
             is LoginUiEvent.EmailChanged -> {
-                _uiState.update { it.copy(email = event.email, emailError = null, generalError = null) }
+                _uiState.update {
+                    it.copy(
+                        email = event.email,
+                        emailError = null,
+                        generalError = null
+                    )
+                }
             }
+
             is LoginUiEvent.PasswordChanged -> {
-                _uiState.update { it.copy(password = event.password, passwordError = null, generalError = null) }
+                _uiState.update {
+                    it.copy(
+                        password = event.password,
+                        passwordError = null,
+                        generalError = null
+                    )
+                }
             }
+
             LoginUiEvent.TogglePasswordVisibility -> {
                 _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
             }
+
             is LoginUiEvent.ToggleRememberMe -> {
                 _uiState.update { it.copy(rememberMe = event.checked) }
             }
+
             LoginUiEvent.SubmitLogin -> {
                 validateAndLogin()
             }
+
             LoginUiEvent.ClearError -> {
-                _uiState.update { it.copy(generalError = null, emailError = null, passwordError = null) }
+                _uiState.update {
+                    it.copy(
+                        generalError = null,
+                        emailError = null,
+                        passwordError = null
+                    )
+                }
             }
         }
     }
@@ -57,6 +88,7 @@ class LoginViewModel : ViewModel() {
             password.isBlank() -> "Password cannot be empty"
             !hasLength || !hasUppercase || !hasSpecial || !hasDigit ->
                 "Must be ≥ 6 chars, with 1 capital letter, 1 special character & 1 digit"
+
             else -> null
         }
 
@@ -74,7 +106,12 @@ class LoginViewModel : ViewModel() {
                 // Accept any valid email and properly validated password
                 _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, generalError = e.message ?: "An unexpected error occurred") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        generalError = e.message ?: "An unexpected error occurred"
+                    )
+                }
             }
         }
     }
