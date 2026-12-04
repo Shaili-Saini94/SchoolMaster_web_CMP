@@ -24,6 +24,15 @@ class LoginViewModel : ViewModel() {
 
     fun reset() {
         _uiState.value = LoginUiState()
+        _uiCreateState.value = CreateSchoolUiState()
+    }
+
+    fun clearCreateSchoolState() {
+        _uiCreateState.value = CreateSchoolUiState()
+    }
+
+    fun clearUpdateSchoolState() {
+        _uiCreateState.value = CreateSchoolUiState()
     }
 
     fun onEvent(event: LoginUiEvent) {
@@ -66,6 +75,237 @@ class LoginViewModel : ViewModel() {
                         generalError = null,
                         usernameError = null,
                         passwordError = null
+                    )
+                }
+            }
+        }
+    }
+
+    fun onCreateSchoolEvent(event: CreateSchoolUiEvent) {
+        when (event) {
+            is CreateSchoolUiEvent.SchoolNameChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolName = event.schoolName,
+                        schoolNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.UdiseCodeChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        usdiseCode = event.udiseCode,
+                        usdiseCodeError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.SchoolCategoryChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolCategoryName = event.schoolCategory,
+                        schoolCategoryNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.SchoolTypeChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolTypeName = event.schoolType,
+                        schoolTypeNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.StateChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        stateName = event.state,
+                        stateNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.DistrictChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        districtName = event.district,
+                        districtNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.BlockChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        blockName = event.block,
+                        blockNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.VillageChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        villageName = event.village,
+                        villageNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.ClusterChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        clusterName = event.cluster,
+                        clusterNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.LocationChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        locationName = event.location,
+                        locationNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.StateManagementChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        stateManagementName = event.stateManagement,
+                        stateManagementError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.NationalManagementChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        nationalManagementName = event.nationalManagement,
+                        nationalManagementError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.SchoolStatusChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolStatusName = event.schoolStatus,
+                        schoolStatusNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.RegionChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        regionName = event.region,
+                        regionNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            is CreateSchoolUiEvent.IsPmShriChanged -> {
+                _uiCreateState.update {
+                    it.copy(
+                        isPmShriName = event.isPmShri,
+                        isPmShriNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            CreateSchoolUiEvent.SubmitSchoolDetails -> {
+                validateAndCreateSchool()
+            }
+
+            CreateSchoolUiEvent.ClearError -> {
+                clearCreateSchoolState()
+            }
+        }
+    }
+
+    private fun validateAndCreateSchool() {
+        val currentSchoolState = _uiCreateState.value
+        val school = currentSchoolState.schoolName.trim()
+        val udiseCode = currentSchoolState.usdiseCode.trim()
+        val schoolCategory = currentSchoolState.schoolCategoryName.trim()
+        val schoolType = currentSchoolState.schoolTypeName.trim()
+        val state = currentSchoolState.stateName.trim()
+        val district = currentSchoolState.districtName.trim()
+        val block = currentSchoolState.blockName.trim()
+
+        // Mandatory fields check
+        val schoolError = if (school.isBlank()) "Enter school name" else null
+        val udiseError = if (udiseCode.isBlank()) "Udise code cannot be empty" else null
+        val schoolCategoryError = if (schoolCategory.isBlank()) "Select school category" else null
+        val schoolTypeError = if (schoolType.isBlank()) "Select school type" else null
+        val stateError = if (state.isBlank()) "Select state" else null
+        val districtError = if (district.isBlank()) "Select district" else null
+        val blockError = if (block.isBlank()) "Select block" else null
+
+        if (schoolError != null || udiseError != null || schoolCategoryError != null || schoolTypeError != null
+            || stateError != null || districtError != null || blockError != null
+        ) {
+            _uiCreateState.update {
+                it.copy(
+                    schoolNameError = schoolError,
+                    usdiseCodeError = udiseError,
+                    schoolCategoryNameError = schoolCategoryError,
+                    schoolTypeNameError = schoolTypeError,
+                    stateNameError = stateError,
+                    districtNameError = districtError,
+                    blockNameError = blockError,
+                    isCreateSuccessful = false
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isLoading = true, generalError = null, isCreateSuccessful = false) }
+            try {
+                // Simulate network request
+                kotlinx.coroutines.delay(1000)
+                _uiCreateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isLoading = false,
+                        generalError = e.message ?: "An unexpected error occurred"
                     )
                 }
             }

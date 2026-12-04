@@ -56,11 +56,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.schoolmaster.auth.presentation.CreateSchoolUiEvent
 import com.schoolmaster.auth.presentation.LoginViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +73,8 @@ fun CreateSchoolScreen(
     token: String = "admin@example.com",
     userEmail: String = "admin@example.com",
     onBackDashboard: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onCreateSuccessfully: () -> Unit
 ) {
 
     val shakeOffset = remember { Animatable(0f) }
@@ -88,7 +92,7 @@ fun CreateSchoolScreen(
     var nationalManagementExpanded by remember { mutableStateOf(false) }
     var schoolStatusExpanded by remember { mutableStateOf(false) }
     var regionExpanded by remember { mutableStateOf(false) }
-    var isPmShriSchool by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var isPmShriSchool by remember { mutableStateOf(false) }
 
     val stateList =
         listOf("Delhi", "Uttar Pradesh", "Haryana", "Rajasthan", "Maharashtra", "Gujarat", "Punjab")
@@ -133,30 +137,19 @@ fun CreateSchoolScreen(
     )
 
     val locationList = listOf(
-        "Rural",
-        "Urban",
-        "Semi-Urban",
-        "Tribal",
-        "Remote Area"
+        "Rural", "Urban", "Semi-Urban", "Tribal", "Remote Area"
     )
 
     val stateManagementList = listOf(
-        "New Delhi",
-        "Uttar Pradesh",
-        "Haryana",
-        "Punjab"
+        "New Delhi", "Uttar Pradesh", "Haryana", "Punjab"
     )
 
     val nationalManagementList = listOf(
-        "India",
-        "Nepal",
-        "Japan",
-        "Kerala"
+        "India", "Nepal", "Japan", "Kerala"
     )
 
     val schoolStatusList = listOf(
-        "Operational",
-        "In-Operational"
+        "Operational", "In-Operational"
     )
 
     val regionalZoneList = listOf(
@@ -172,6 +165,11 @@ fun CreateSchoolScreen(
     )
 
     val createSchoolState by viewModel.uiCreateSchoolState.collectAsState()
+    LaunchedEffect(createSchoolState.isCreateSuccessful) {
+        if (createSchoolState.isCreateSuccessful) {
+            onCreateSuccessfully()
+        }
+    }
 
     // Reveal the content in section 3 after first composition.
     // Without this, titleVisible/subtitleVisible stay false and AnimatedVisibility hides the UI.
@@ -194,9 +192,7 @@ fun CreateSchoolScreen(
     Scaffold(
         topBar = {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF101942))
+                modifier = Modifier.fillMaxWidth().background(Color(0xFF101942))
                     .padding(horizontal = 32.dp, vertical = 16.dp)
             ) {
                 Row(
@@ -279,17 +275,14 @@ fun CreateSchoolScreen(
                     }
                 }
             }
-        },
-        containerColor = Color(0xFFF8FAFC)
+        }, containerColor = Color(0xFFF8FAFC)
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier = Modifier.fillMaxSize().padding(paddingValues)
                 .padding(horizontal = 32.dp, vertical = 24.dp)
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
                 horizontalAlignment = Alignment.Start
             ) {
                 // 1. Title & Back to Dashboard button row
@@ -319,12 +312,10 @@ fun CreateSchoolScreen(
                         onClick = onBackDashboard,
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF101942),
-                            contentColor = Color.White
+                            containerColor = Color(0xFF101942), contentColor = Color.White
                         ),
                         contentPadding = PaddingValues(
-                            horizontal = 16.dp,
-                            vertical = 12.dp
+                            horizontal = 16.dp, vertical = 12.dp
                         )
                     ) {
                         BackIcon(tint = Color.White)
@@ -344,8 +335,7 @@ fun CreateSchoolScreen(
 
                 // 3. New UI below the Row
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.Start
+                    modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -364,7 +354,12 @@ fun CreateSchoolScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "School Name",
+                                        text = buildAnnotatedString {
+                                            append("School Name")
+                                            pushStyle(SpanStyle(color = Color.Red))
+                                            append("*")
+                                            pop()
+                                        },
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = Color(0xFF334155)
@@ -373,16 +368,16 @@ fun CreateSchoolScreen(
 
                                 OutlinedTextField(
                                     value = createSchoolState.schoolName,
-                                    onValueChange = { newValue ->
-                                        /*createSchoolState = createSchoolState.copy(
-                                            schoolName = newValue,
-                                            schoolNameError = null
-                                        )*/
+                                    onValueChange = { nameOfSchool ->
+                                        viewModel.onCreateSchoolEvent(
+                                            CreateSchoolUiEvent.SchoolNameChanged(
+                                                nameOfSchool
+                                            )
+                                        )
                                     },
                                     placeholder = {
                                         Text(
-                                            "Enter School Name",
-                                            color = Color(0xFF94A3B8)
+                                            "Enter School Name", color = Color(0xFF94A3B8)
                                         )
                                     },
                                     isError = createSchoolState.schoolNameError != null,
@@ -394,8 +389,7 @@ fun CreateSchoolScreen(
                                     },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Text,
-                                        imeAction = ImeAction.Next
+                                        keyboardType = KeyboardType.Text, imeAction = ImeAction.Next
                                     ),
                                     keyboardActions = KeyboardActions(onDone = { }),
                                     trailingIcon = {},
@@ -416,7 +410,12 @@ fun CreateSchoolScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "School UDISE Code",
+                                    text = buildAnnotatedString {
+                                        append("School UDISE Code")
+                                        pushStyle(SpanStyle(color = Color.Red))
+                                        append("*")
+                                        pop()
+                                    },
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF334155),
@@ -425,11 +424,16 @@ fun CreateSchoolScreen(
 
                                 OutlinedTextField(
                                     value = createSchoolState.usdiseCode,
-                                    onValueChange = { },
+                                    onValueChange = { udiseDoce ->
+                                        viewModel.onCreateSchoolEvent(
+                                            CreateSchoolUiEvent.UdiseCodeChanged(
+                                                udiseDoce
+                                            )
+                                        )
+                                    },
                                     placeholder = {
                                         Text(
-                                            "Enter School UDISE Code",
-                                            color = Color(0xFF94A3B8)
+                                            "Enter UDISE Code", color = Color(0xFF94A3B8)
                                         )
                                     },
                                     isError = createSchoolState.usdiseCodeError != null,
@@ -441,8 +445,7 @@ fun CreateSchoolScreen(
                                     },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Text,
-                                        imeAction = ImeAction.Next
+                                        keyboardType = KeyboardType.Text, imeAction = ImeAction.Next
                                     ),
                                     keyboardActions = KeyboardActions(onDone = {}),
                                     trailingIcon = {},
@@ -463,7 +466,12 @@ fun CreateSchoolScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "School Category",
+                                    text = buildAnnotatedString {
+                                        append("School Category")
+                                        pushStyle(SpanStyle(color = Color.Red))
+                                        append("*")
+                                        pop()
+                                    },
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF334155),
@@ -471,15 +479,19 @@ fun CreateSchoolScreen(
                                 )
 
                                 ExposedDropdownMenuBox(
-                                    expanded = schoolCategoryExpanded,
-                                    onExpandedChange = {
+                                    expanded = schoolCategoryExpanded, onExpandedChange = {
                                         schoolCategoryExpanded = !schoolCategoryExpanded
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                    }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.schoolCategoryName,
-                                        onValueChange = {},
+                                        onValueChange = { cateSchool ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.SchoolCategoryChanged(
+                                                    cateSchool
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -502,8 +514,7 @@ fun CreateSchoolScreen(
                                                 expanded = schoolCategoryExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -514,19 +525,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = schoolCategoryExpanded,
-                                        onDismissRequest = { schoolCategoryExpanded = false }
-                                    ) {
+                                        onDismissRequest = { schoolCategoryExpanded = false }) {
                                         schoolCategoryList.forEach { schoolCategory ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = schoolCategory)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    schoolCategoryExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = schoolCategory)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.SchoolCategoryChanged(
+                                                        schoolCategory
+                                                    )
+                                                )
+                                                schoolCategoryExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -546,7 +556,12 @@ fun CreateSchoolScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "School Type",
+                                    text = buildAnnotatedString {
+                                        append("School Type")
+                                        pushStyle(SpanStyle(color = Color.Red))
+                                        append("*")
+                                        pop()
+                                    },
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF334155),
@@ -560,7 +575,13 @@ fun CreateSchoolScreen(
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.schoolTypeName,
-                                        onValueChange = {},
+                                        onValueChange = { typeSchool ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.SchoolTypeChanged(
+                                                    typeSchool
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -583,8 +604,7 @@ fun CreateSchoolScreen(
                                                 expanded = schoolTypeExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -595,19 +615,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = schoolTypeExpanded,
-                                        onDismissRequest = { schoolTypeExpanded = false }
-                                    ) {
+                                        onDismissRequest = { schoolTypeExpanded = false }) {
                                         schoolTypeList.forEach { schoolType ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = schoolType)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    schoolTypeExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = schoolType)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.SchoolTypeChanged(
+                                                        schoolType
+                                                    )
+                                                )
+                                                schoolTypeExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -621,7 +640,12 @@ fun CreateSchoolScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "State Name",
+                                    text = buildAnnotatedString {
+                                        append("State Name")
+                                        pushStyle(SpanStyle(color = Color.Red))
+                                        append("*")
+                                        pop()
+                                    },
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF334155),
@@ -635,12 +659,17 @@ fun CreateSchoolScreen(
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.stateName,
-                                        onValueChange = {},
+                                        onValueChange = { state ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.StateChanged(
+                                                    state
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
-                                                text = "Select State",
-                                                color = Color(0xFF94A3B8)
+                                                text = "Select State", color = Color(0xFF94A3B8)
                                             )
                                         },
                                         isError = createSchoolState.stateNameError != null,
@@ -658,8 +687,7 @@ fun CreateSchoolScreen(
                                                 expanded = stateExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -670,19 +698,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = stateExpanded,
-                                        onDismissRequest = { stateExpanded = false }
-                                    ) {
+                                        onDismissRequest = { stateExpanded = false }) {
                                         stateList.forEach { state ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = state)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    stateExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = state)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.StateChanged(
+                                                        state
+                                                    )
+                                                )
+                                                stateExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -701,7 +728,12 @@ fun CreateSchoolScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "District Name",
+                                        text = buildAnnotatedString {
+                                            append("District Name")
+                                            pushStyle(SpanStyle(color = Color.Red))
+                                            append("*")
+                                            pop()
+                                        },
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = Color(0xFF334155)
@@ -715,12 +747,17 @@ fun CreateSchoolScreen(
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.districtName,
-                                        onValueChange = {},
+                                        onValueChange = { district ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.DistrictChanged(
+                                                    district
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
-                                                text = "Select District",
-                                                color = Color(0xFF94A3B8)
+                                                text = "Select District", color = Color(0xFF94A3B8)
                                             )
                                         },
                                         isError = createSchoolState.districtNameError != null,
@@ -738,8 +775,7 @@ fun CreateSchoolScreen(
                                                 expanded = districtExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -750,19 +786,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = districtExpanded,
-                                        onDismissRequest = { districtExpanded = false }
-                                    ) {
+                                        onDismissRequest = { districtExpanded = false }) {
                                         districtList.forEach { district ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = district)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    districtExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = district)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.DistrictChanged(
+                                                        district
+                                                    )
+                                                )
+                                                districtExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -782,7 +817,12 @@ fun CreateSchoolScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "Block Name",
+                                    text = buildAnnotatedString {
+                                        append("Block Name")
+                                        pushStyle(SpanStyle(color = Color.Red))
+                                        append("*")
+                                        pop()
+                                    },
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF334155),
@@ -796,12 +836,17 @@ fun CreateSchoolScreen(
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.blockName,
-                                        onValueChange = {},
+                                        onValueChange = { block ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.BlockChanged(
+                                                    block
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
-                                                text = "Select Block",
-                                                color = Color(0xFF94A3B8)
+                                                text = "Select Block", color = Color(0xFF94A3B8)
                                             )
                                         },
                                         isError = createSchoolState.blockNameError != null,
@@ -819,8 +864,7 @@ fun CreateSchoolScreen(
                                                 expanded = blockExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -831,19 +875,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = blockExpanded,
-                                        onDismissRequest = { blockExpanded = false }
-                                    ) {
+                                        onDismissRequest = { blockExpanded = false }) {
                                         blockList.forEach { block ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = block)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    blockExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = block)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.BlockChanged(
+                                                        block
+                                                    )
+                                                )
+                                                blockExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -871,11 +914,16 @@ fun CreateSchoolScreen(
 
                                 OutlinedTextField(
                                     value = createSchoolState.villageName,
-                                    onValueChange = { },
+                                    onValueChange = { village ->
+                                        viewModel.onCreateSchoolEvent(
+                                            CreateSchoolUiEvent.VillageChanged(
+                                                village
+                                            )
+                                        )
+                                    },
                                     placeholder = {
                                         Text(
-                                            "Enter Village Name",
-                                            color = Color(0xFF94A3B8)
+                                            "Enter Village Name", color = Color(0xFF94A3B8)
                                         )
                                     },
                                     isError = createSchoolState.villageNameError != null,
@@ -887,8 +935,7 @@ fun CreateSchoolScreen(
                                     },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Text,
-                                        imeAction = ImeAction.Next
+                                        keyboardType = KeyboardType.Text, imeAction = ImeAction.Next
                                     ),
                                     keyboardActions = KeyboardActions(onDone = { }),
                                     trailingIcon = {},
@@ -918,11 +965,16 @@ fun CreateSchoolScreen(
 
                                 OutlinedTextField(
                                     value = createSchoolState.clusterName,
-                                    onValueChange = { },
+                                    onValueChange = { cluster ->
+                                        viewModel.onCreateSchoolEvent(
+                                            CreateSchoolUiEvent.ClusterChanged(
+                                                cluster
+                                            )
+                                        )
+                                    },
                                     placeholder = {
                                         Text(
-                                            "Enter Cluster Name",
-                                            color = Color(0xFF94A3B8)
+                                            "Enter Cluster Name", color = Color(0xFF94A3B8)
                                         )
                                     },
                                     isError = createSchoolState.clusterNameError != null,
@@ -934,8 +986,7 @@ fun CreateSchoolScreen(
                                     },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Text,
-                                        imeAction = ImeAction.Next
+                                        keyboardType = KeyboardType.Text, imeAction = ImeAction.Next
                                     ),
                                     keyboardActions = KeyboardActions(onDone = {}),
                                     trailingIcon = {},
@@ -976,12 +1027,17 @@ fun CreateSchoolScreen(
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.locationName,
-                                        onValueChange = {},
+                                        onValueChange = { location ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.LocationChanged(
+                                                    location
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
-                                                text = "Select Location",
-                                                color = Color(0xFF94A3B8)
+                                                text = "Select Location", color = Color(0xFF94A3B8)
                                             )
                                         },
                                         isError = createSchoolState.locationNameError != null,
@@ -999,8 +1055,7 @@ fun CreateSchoolScreen(
                                                 expanded = locationExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -1011,19 +1066,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = locationExpanded,
-                                        onDismissRequest = { locationExpanded = false }
-                                    ) {
+                                        onDismissRequest = { locationExpanded = false }) {
                                         locationList.forEach { location ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = location)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    locationExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = location)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.LocationChanged(
+                                                        location
+                                                    )
+                                                )
+                                                locationExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -1045,15 +1099,19 @@ fun CreateSchoolScreen(
                                 )
 
                                 ExposedDropdownMenuBox(
-                                    expanded = stateManagementExpanded,
-                                    onExpandedChange = {
+                                    expanded = stateManagementExpanded, onExpandedChange = {
                                         stateManagementExpanded = !stateManagementExpanded
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                    }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
-                                        value = createSchoolState.locationName,
-                                        onValueChange = {},
+                                        value = createSchoolState.stateManagementName,
+                                        onValueChange = { stateManagement ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.StateManagementChanged(
+                                                    stateManagement
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1076,8 +1134,7 @@ fun CreateSchoolScreen(
                                                 expanded = stateManagementExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -1088,19 +1145,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = stateManagementExpanded,
-                                        onDismissRequest = { stateManagementExpanded = false }
-                                    ) {
+                                        onDismissRequest = { stateManagementExpanded = false }) {
                                         stateManagementList.forEach { stateManagement ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = stateManagement)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    stateManagementExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = stateManagement)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.StateManagementChanged(
+                                                        stateManagement
+                                                    )
+                                                )
+                                                stateManagementExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -1122,15 +1178,19 @@ fun CreateSchoolScreen(
                                 )
 
                                 ExposedDropdownMenuBox(
-                                    expanded = nationalManagementExpanded,
-                                    onExpandedChange = {
+                                    expanded = nationalManagementExpanded, onExpandedChange = {
                                         nationalManagementExpanded = !nationalManagementExpanded
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                    }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
-                                        value = createSchoolState.locationName,
-                                        onValueChange = {},
+                                        value = createSchoolState.nationalManagementName,
+                                        onValueChange = { nationalManagement ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.NationalManagementChanged(
+                                                    nationalManagement
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1153,8 +1213,7 @@ fun CreateSchoolScreen(
                                                 expanded = nationalManagementExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -1165,19 +1224,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = nationalManagementExpanded,
-                                        onDismissRequest = { nationalManagementExpanded = false }
-                                    ) {
+                                        onDismissRequest = { nationalManagementExpanded = false }) {
                                         nationalManagementList.forEach { nationalManagement ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = nationalManagement)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    nationalManagementExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = nationalManagement)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.NationalManagementChanged(
+                                                        nationalManagement
+                                                    )
+                                                )
+                                                nationalManagementExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -1205,15 +1263,19 @@ fun CreateSchoolScreen(
                                 )
 
                                 ExposedDropdownMenuBox(
-                                    expanded = schoolStatusExpanded,
-                                    onExpandedChange = {
+                                    expanded = schoolStatusExpanded, onExpandedChange = {
                                         schoolStatusExpanded = !schoolStatusExpanded
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                    }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.schoolStatusName,
-                                        onValueChange = {},
+                                        onValueChange = { schoolStatus ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.SchoolStatusChanged(
+                                                    schoolStatus
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1236,8 +1298,7 @@ fun CreateSchoolScreen(
                                                 expanded = schoolStatusExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -1248,19 +1309,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = schoolStatusExpanded,
-                                        onDismissRequest = { schoolStatusExpanded = false }
-                                    ) {
+                                        onDismissRequest = { schoolStatusExpanded = false }) {
                                         schoolStatusList.forEach { schoolStatus ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = schoolStatus)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    schoolStatusExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = schoolStatus)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.SchoolStatusChanged(
+                                                        schoolStatus
+                                                    )
+                                                )
+                                                schoolStatusExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -1282,15 +1342,19 @@ fun CreateSchoolScreen(
                                 )
 
                                 ExposedDropdownMenuBox(
-                                    expanded = regionExpanded,
-                                    onExpandedChange = {
+                                    expanded = regionExpanded, onExpandedChange = {
                                         regionExpanded = !regionExpanded
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                    }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.regionName,
-                                        onValueChange = {},
+                                        onValueChange = { region ->
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.RegionChanged(
+                                                    region
+                                                )
+                                            )
+                                        },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1313,8 +1377,7 @@ fun CreateSchoolScreen(
                                                 expanded = regionExpanded
                                             )
                                         },
-                                        modifier = Modifier
-                                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -1325,19 +1388,18 @@ fun CreateSchoolScreen(
 
                                     ExposedDropdownMenu(
                                         expanded = regionExpanded,
-                                        onDismissRequest = { regionExpanded = false }
-                                    ) {
+                                        onDismissRequest = { regionExpanded = false }) {
                                         regionalZoneList.forEach { regionalZone ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(text = regionalZone)
-                                                },
-                                                onClick = {
-                                                    // Update selected state in your ViewModel
-                                                    // Example: viewModel.updateState(state)
-                                                    regionExpanded = false
-                                                }
-                                            )
+                                            DropdownMenuItem(text = {
+                                                Text(text = regionalZone)
+                                            }, onClick = {
+                                                viewModel.onCreateSchoolEvent(
+                                                    CreateSchoolUiEvent.RegionChanged(
+                                                        regionalZone
+                                                    )
+                                                )
+                                                regionExpanded = false
+                                            })
                                         }
                                     }
                                 }
@@ -1361,19 +1423,18 @@ fun CreateSchoolScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
-                                        selected = isPmShriSchool == true,
-                                        onClick = {
+                                        selected = isPmShriSchool, onClick = {
                                             isPmShriSchool = true
-                                        },
-                                        colors = RadioButtonDefaults.colors(
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.IsPmShriChanged(isPmShriSchool.toString())
+                                            )
+                                        }, colors = RadioButtonDefaults.colors(
                                             selectedColor = Color(0xFF101942)
                                         )
                                     )
 
                                     Text(
-                                        text = "Yes",
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF334155)
+                                        text = "Yes", fontSize = 14.sp, color = Color(0xFF334155)
                                     )
                                 }
 
@@ -1381,19 +1442,18 @@ fun CreateSchoolScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
-                                        selected = isPmShriSchool == false,
-                                        onClick = {
+                                        selected = !isPmShriSchool, onClick = {
                                             isPmShriSchool = false
-                                        },
-                                        colors = RadioButtonDefaults.colors(
+                                            viewModel.onCreateSchoolEvent(
+                                                CreateSchoolUiEvent.IsPmShriChanged(isPmShriSchool.toString())
+                                            )
+                                        }, colors = RadioButtonDefaults.colors(
                                             selectedColor = Color(0xFF101942)
                                         )
                                     )
 
                                     Text(
-                                        text = "No",
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF334155)
+                                        text = "No", fontSize = 14.sp, color = Color(0xFF334155)
                                     )
                                 }
                             }
@@ -1420,17 +1480,13 @@ fun CreateSchoolScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    onBackDashboard()
-                                    println("School created successfully")
+                                    viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.SubmitSchoolDetails)
                                 },
                                 enabled = !createSchoolState.isLoading,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp),
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF101942),
-                                    contentColor = Color.White
+                                    containerColor = Color(0xFF101942), contentColor = Color.White
                                 )
                             ) {
                                 if (createSchoolState.isLoading) {
@@ -1457,12 +1513,10 @@ fun CreateSchoolScreen(
 
 @Composable
 fun BackIcon(
-    modifier: Modifier = Modifier,
-    tint: Color = Color.White
+    modifier: Modifier = Modifier, tint: Color = Color.White
 ) {
     Box(
-        modifier = modifier.size(18.dp),
-        contentAlignment = Alignment.Center
+        modifier = modifier.size(18.dp), contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(14.dp)) {
             val strokeWidth = 2.5f.dp.toPx()

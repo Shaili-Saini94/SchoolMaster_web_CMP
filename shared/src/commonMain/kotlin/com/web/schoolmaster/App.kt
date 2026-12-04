@@ -7,12 +7,13 @@ import com.schoolmaster.auth.presentation.LoginScreen
 import com.schoolmaster.auth.presentation.LoginViewModel
 import com.schoolmaster.dashboard.presentation.CreateSchoolScreen
 import com.schoolmaster.dashboard.presentation.DashboardScreen
+import com.schoolmaster.dashboard.presentation.UpdateSchoolScreen
 
 // Simple screen routes for app-level navigation.
-// Add more entries here as the app grows (e.g. Settings, Profile).
 private enum class AppScreen {
     Dashboard,
-    CreateSchool
+    CreateSchool,
+    UpdateSchool
 }
 
 @Composable
@@ -20,7 +21,6 @@ private enum class AppScreen {
 fun App() {
     SchoolMasterTheme {
         var isLoggedIn by remember { mutableStateOf(false) }
-        // Tracks which screen to show after login; defaults to Dashboard.
         var currentScreen by remember { mutableStateOf(AppScreen.Dashboard) }
         val loginViewModel = remember { LoginViewModel() }
 
@@ -29,22 +29,25 @@ fun App() {
                 viewModel = loginViewModel,
                 onLoginSuccess = {
                     isLoggedIn = true
-                    // Always land on Dashboard after a fresh login.
                     currentScreen = AppScreen.Dashboard
                 }
             )
         } else {
-            // Route to the active screen based on currentScreen state.
             when (currentScreen) {
                 AppScreen.Dashboard -> DashboardScreen(
                     viewModel = loginViewModel,
                     userEmail = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
-                    // Navigate to Create School when "Add School" is clicked.
-                    onAddSchool = { currentScreen = AppScreen.CreateSchool },
+                    onAddSchool = {
+                        loginViewModel.clearCreateSchoolState()
+                        currentScreen = AppScreen.CreateSchool
+                    },
+                    onUpdateSchool = {
+                        loginViewModel.clearUpdateSchoolState()
+                        currentScreen = AppScreen.UpdateSchool
+                    },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
-                        // Reset route so next login starts at Dashboard.
                         currentScreen = AppScreen.Dashboard
                     }
                 )
@@ -53,11 +56,27 @@ fun App() {
                     viewModel = loginViewModel,
                     token = "Abcd1234!@#$",
                     userEmail = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
-                    // Navigate back to Dashboard on "Back to dashboard" click.
                     onBackDashboard = { currentScreen = AppScreen.Dashboard },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
+                        currentScreen = AppScreen.Dashboard
+                    },
+                    onCreateSuccessfully = {
+                        currentScreen = AppScreen.Dashboard
+                    }
+                )
+
+                AppScreen.UpdateSchool -> UpdateSchoolScreen(
+                    viewModel = loginViewModel,
+                    userEmail = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
+                    onBackDashboard = { currentScreen = AppScreen.Dashboard },
+                    onLogout = {
+                        loginViewModel.reset()
+                        isLoggedIn = false
+                        currentScreen = AppScreen.Dashboard
+                    },
+                    onUpdateSuccessfully = {
                         currentScreen = AppScreen.Dashboard
                     }
                 )
