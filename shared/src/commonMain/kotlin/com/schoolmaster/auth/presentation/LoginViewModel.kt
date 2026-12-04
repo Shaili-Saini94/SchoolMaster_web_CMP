@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.schoolmaster.auth.data.model.LoginRequest
 import com.schoolmaster.auth.data.source.AuthApiService
 import com.schoolmaster.network.ApiClient
+import com.schoolmaster.utils.AESEncryption.encryptAES
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,11 +79,6 @@ class LoginViewModel : ViewModel() {
 
         val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
 
-        val hasLength = password.length >= 6
-        val hasUppercase = password.any { it.isUpperCase() }
-        val hasSpecial = password.any { !it.isLetterOrDigit() }
-        val hasDigit = password.any { it.isDigit() }
-
         val passwordError = when {
             password.isBlank() -> "Password cannot be empty"
             else -> null
@@ -101,10 +97,13 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null) }
             try {
+                val encryptedPassword = password.encryptAES().toString().trim()
+                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
+
                 val response = authApiService.getUserLoginWithPassword(
                     LoginRequest(
-                        userName = usernameTrimmed,
-                        password = password,
+                        userName = encryptedUserName,
+                        password = encryptedPassword,
                         usertypeId = 1,
                         languageId = 1,
                         os = "string",
@@ -126,7 +125,7 @@ class LoginViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 // Fallback simulation for offline/demo testing
-                if (usernameTrimmed.isNotBlank() && password.length >= 6) {
+                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
                     _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
                 } else {
                     _uiState.update {

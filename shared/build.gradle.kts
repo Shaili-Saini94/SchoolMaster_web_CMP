@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -7,6 +8,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.buildkonfig)
 }
 
 kotlin {
@@ -83,6 +85,22 @@ kotlin {
     }
 }
 
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.web.schoolmaster.shared"
+}
+
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+buildkonfig {
+    packageName = "com.schoolmaster.network"
+
+    defaultConfigs {
+        buildConfigField(STRING, "ROOT_URL",
+            System.getenv("ROOT_URL") ?: "https://api-pi.projectinclusion.in/api/v2/")
+        buildConfigField(STRING, "SCHOOL_MASTER",
+            System.getenv("SCHOOL_MASTER_URL") ?: "https://school-master-api.rupantar.in/")
+    }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.schoolmaster.auth.presentation.LoginViewModel
 
 data class WorkspaceUser(
     val id: String,
@@ -39,7 +40,10 @@ enum class UserRole(val title: String) {
 
 @Composable
 fun DashboardScreen(
+    viewModel: LoginViewModel,
     userEmail: String = "admin@example.com",
+    // Callback invoked when the "Add School" button is clicked; App.kt routes to CreateSchoolScreen.
+    onAddSchool: () -> Unit,
     onLogout: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -199,7 +203,7 @@ fun DashboardScreen(
                     )
                 }
 
-                Button(
+               /* Button(
                     onClick = { showAddUserDialog = true },
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -211,6 +215,21 @@ fun DashboardScreen(
                     PlusIcon(tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(text = "Add user", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }*/
+
+                Button(
+                    // Trigger navigation; App.kt handles switching to CreateSchoolScreen.
+                    onClick = onAddSchool,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF101942),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    PlusIcon(tint = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "Add School", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
