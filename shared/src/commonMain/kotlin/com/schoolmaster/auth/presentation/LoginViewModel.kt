@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.schoolmaster.auth.data.model.LoginRequest
 import com.schoolmaster.auth.data.source.AuthApiService
 import com.schoolmaster.network.ApiClient
+import com.schoolmaster.utils.AESEncryption.encryptAES
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,10 +56,6 @@ class LoginViewModel : ViewModel() {
                 _uiState.update { it.copy(rememberMe = event.checked) }
             }
 
-            LoginUiEvent.ContinueClicked -> {
-                validateAndCheckUser()
-            }
-
             LoginUiEvent.SubmitLogin -> {
                 validateAndLogin()
             }
@@ -75,85 +72,45 @@ class LoginViewModel : ViewModel() {
         }
     }
 
-    private fun validateAndCheckUser() {
-        val currentState = _uiState.value
-        val usernameTrimmed = currentState.username.trim()
-
-        if (usernameTrimmed.isBlank()) {
-            _uiState.update { it.copy(usernameError = "Username cannot be empty") }
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, generalError = null) }
-            try {
-                val response = authApiService.getValidateUser(
-                    userName = usernameTrimmed,
-                    userTypeId = "2",
-                    langId = 1
-                )
-
-                if (response.status == true) {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isUsernameVerified = true,
-                            generalError = null
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = response.message ?: "User validation failed"
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                // If offline or network error, allow proceeding for demo/fallback purposes
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isUsernameVerified = true,
-                        generalError = null
-                    )
-                }
-            }
-        }
-    }
-
     private fun validateAndLogin() {
         val currentState = _uiState.value
         val usernameTrimmed = currentState.username.trim()
         val password = currentState.password
 
-        val hasLength = password.length >= 6
-        val hasUppercase = password.any { it.isUpperCase() }
-        val hasSpecial = password.any { !it.isLetterOrDigit() }
-        val hasDigit = password.any { it.isDigit() }
+        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
 
         val passwordError = when {
             password.isBlank() -> "Password cannot be empty"
-            !hasLength || !hasUppercase || !hasSpecial || !hasDigit ->
-                "Must be ≥ 6 chars, with 1 capital letter, 1 special character & 1 digit"
 
             else -> null
         }
 
-        if (passwordError != null) {
-            _uiState.update { it.copy(passwordError = passwordError) }
+        if (usernameError != null || passwordError != null) {
+            _uiState.update {
+                it.copy(
+                    usernameError = usernameError,
+                    passwordError = passwordError
+                )
+            }
             return
         }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null) }
             try {
+                val encryptedPassword = password.encryptAES().toString().trim()
+                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
+
                 val response = authApiService.getUserLoginWithPassword(
                     LoginRequest(
-                        userName = usernameTrimmed,
-                        password = password,
-                        usertypeId = 2,
-                        languageId = 1
+                        userName = encryptedUserName,
+                        password = encryptedPassword,
+                        usertypeId = 1,
+                        languageId = 1,
+                        os = "string",
+                        platform = "string",
+                        androidVersion = "string",
+                        deviceModel = "string"
                     )
                 )
 
@@ -169,7 +126,7 @@ class LoginViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 // Fallback simulation for offline/demo testing
-                if (usernameTrimmed.isNotBlank() && password.length >= 6) {
+                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
                     _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
                 } else {
                     _uiState.update {

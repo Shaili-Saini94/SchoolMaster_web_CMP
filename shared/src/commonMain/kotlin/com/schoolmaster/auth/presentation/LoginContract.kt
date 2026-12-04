@@ -9,8 +9,7 @@ data class LoginUiState(
     val rememberMe: Boolean = false,
     val isLoading: Boolean = false,
     val generalError: String? = null,
-    val isLoginSuccessful: Boolean = false,
-    val isUsernameVerified: Boolean = false
+    val isLoginSuccessful: Boolean = false
 ) {
     val email: String get() = username
 }
@@ -56,7 +55,6 @@ sealed interface LoginUiEvent {
     data class PasswordChanged(val password: String) : LoginUiEvent
     object TogglePasswordVisibility : LoginUiEvent
     data class ToggleRememberMe(val checked: Boolean) : LoginUiEvent
-    object ContinueClicked : LoginUiEvent
     object SubmitLogin : LoginUiEvent
     object ClearError : LoginUiEvent
 }

@@ -235,7 +235,7 @@ fun LoginScreen(
                     }
                 }
 
-                // Username field (always visible first)
+                // Username field
                 AnimatedVisibility(
                     visible = usernameVisible,
                     enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
@@ -255,15 +255,7 @@ fun LoginScreen(
                             isError = state.usernameError != null,
                             supportingText = { if (state.usernameError != null) Text(state.usernameError!!, color = MaterialTheme.colorScheme.error) },
                             singleLine = true,
-                            readOnly = state.isUsernameVerified,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = {
-                                if (!state.isUsernameVerified) {
-                                    viewModel.onEvent(LoginUiEvent.ContinueClicked)
-                                } else {
-                                    viewModel.onEvent(LoginUiEvent.SubmitLogin)
-                                }
-                            }),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -274,93 +266,91 @@ fun LoginScreen(
                     }
                 }
 
-                // Password field (only visible after username is verified / continue clicked)
-                if (state.isUsernameVerified) {
-                    Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    AnimatedVisibility(
-                        visible = passwordVisible,
-                        enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.password_label),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF334155)
-                                )
-                            }
-
-                            OutlinedTextField(
-                                value = state.password,
-                                onValueChange = { viewModel.onEvent(LoginUiEvent.PasswordChanged(it)) },
-                                placeholder = { Text(stringResource(Res.string.password_placeholder), color = Color(0xFF94A3B8)) },
-                                visualTransformation = if (state.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                                isError = state.passwordError != null,
-                                supportingText = { if (state.passwordError != null) Text(state.passwordError!!, color = MaterialTheme.colorScheme.error) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { viewModel.onEvent(LoginUiEvent.SubmitLogin) }),
-                                trailingIcon = {
-                                    IconButton(onClick = { viewModel.onEvent(LoginUiEvent.TogglePasswordVisibility) }) {
-                                        EyeIcon(visible = state.isPasswordVisible, tint = Color(0xFF64748B))
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF101942),
-                                    unfocusedBorderColor = Color(0xFFCBD5E1)
-                                )
+                // Password field (visible simultaneously with username)
+                AnimatedVisibility(
+                    visible = passwordVisible,
+                    enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.password_label),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF334155)
                             )
                         }
+
+                        OutlinedTextField(
+                            value = state.password,
+                            onValueChange = { viewModel.onEvent(LoginUiEvent.PasswordChanged(it)) },
+                            placeholder = { Text(stringResource(Res.string.password_placeholder), color = Color(0xFF94A3B8)) },
+                            visualTransformation = if (state.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            isError = state.passwordError != null,
+                            supportingText = { if (state.passwordError != null) Text(state.passwordError!!, color = MaterialTheme.colorScheme.error) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { viewModel.onEvent(LoginUiEvent.SubmitLogin) }),
+                            trailingIcon = {
+                                IconButton(onClick = { viewModel.onEvent(LoginUiEvent.TogglePasswordVisibility) }) {
+                                    EyeIcon(visible = state.isPasswordVisible, tint = Color(0xFF64748B))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color(0xFF101942),
+                                unfocusedBorderColor = Color(0xFFCBD5E1)
+                            )
+                        )
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    AnimatedVisibility(
-                        visible = rememberVisible,
-                        enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
+                AnimatedVisibility(
+                    visible = rememberVisible,
+                    enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.clickable { viewModel.onEvent(LoginUiEvent.ToggleRememberMe(!state.rememberMe)) }
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.clickable { viewModel.onEvent(LoginUiEvent.ToggleRememberMe(!state.rememberMe)) }
-                            ) {
-                                Checkbox(
-                                    checked = state.rememberMe,
-                                    onCheckedChange = { viewModel.onEvent(LoginUiEvent.ToggleRememberMe(it)) },
-                                    colors = CheckboxDefaults.colors(checkedColor = Color(0xFF101942))
-                                )
-                                Text(
-                                    text = "Remember me",
-                                    fontSize = 13.sp,
-                                    color = Color(0xFF334155),
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                            Checkbox(
+                                checked = state.rememberMe,
+                                onCheckedChange = { viewModel.onEvent(LoginUiEvent.ToggleRememberMe(it)) },
+                                colors = CheckboxDefaults.colors(checkedColor = Color(0xFF101942))
+                            )
+                            Text(
+                                text = "Remember me",
+                                fontSize = 13.sp,
+                                color = Color(0xFF334155),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
 
-                            TextButton(
-                                onClick = { /* Handle Forgot Password */ },
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.forgot_password),
-                                    fontSize = 13.sp,
-                                    color = Color(0xFF101942),
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                        TextButton(
+                            onClick = { /* Handle Forgot Password */ },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.forgot_password),
+                                fontSize = 13.sp,
+                                color = Color(0xFF101942),
+                                fontWeight = FontWeight.Medium
+                            )
                         }
                     }
                 }
@@ -373,13 +363,7 @@ fun LoginScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Button(
-                            onClick = {
-                                if (!state.isUsernameVerified) {
-                                    viewModel.onEvent(LoginUiEvent.ContinueClicked)
-                                } else {
-                                    viewModel.onEvent(LoginUiEvent.SubmitLogin)
-                                }
-                            },
+                            onClick = { viewModel.onEvent(LoginUiEvent.SubmitLogin) },
                             enabled = !state.isLoading,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -398,7 +382,7 @@ fun LoginScreen(
                                 )
                             } else {
                                 Text(
-                                    text = if (!state.isUsernameVerified) "Continue" else stringResource(Res.string.sign_in),
+                                    text = stringResource(Res.string.sign_in),
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -484,7 +468,7 @@ fun PlusIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
                 color = tint,
                 start = Offset(size.width * 0.5f, size.height * 0.15f),
                 end = Offset(size.width * 0.5f, size.height * 0.85f),
-            strokeWidth = strokeWidth,
+                strokeWidth = strokeWidth,
                 cap = StrokeCap.Round
             )
         }

@@ -11,8 +11,8 @@ class AuthenticateUserUseCase(
         if (trimmedEmail.isBlank()) {
             return Result.failure(IllegalArgumentException("Email cannot be empty"))
         }
-        if (password.length < 6) {
-            return Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
+        if (password.length < 1) {
+            return Result.failure(IllegalArgumentException("Password cannot be empty."))
         }
         return authRepository.login(trimmedEmail, password)
     }

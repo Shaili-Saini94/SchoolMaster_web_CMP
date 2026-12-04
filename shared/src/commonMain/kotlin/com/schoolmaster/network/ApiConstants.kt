@@ -1,10 +1,8 @@
 package com.schoolmaster.network
 
+@Suppress("PropertyName")
 object ApiConstants {
-    const val ROOT_URL = "https://api-pi.projectinclusion.in/"
-    const val SCHOOL_MASTER = "https://school-master-api.rupantar.in/"  // live school url
-
+    val ROOT_URL = BuildKonfig.ROOT_URL
+    val SCHOOL_MASTER = BuildKonfig.SCHOOL_MASTER
     const val appendUser = "users"
-
-
 }
