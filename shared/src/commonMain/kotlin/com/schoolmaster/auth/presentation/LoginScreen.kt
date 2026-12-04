@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -32,8 +30,6 @@ import androidx.compose.ui.unit.sp
 import com.web.schoolmaster.shared.Res
 import com.web.schoolmaster.shared.app_name
 import com.web.schoolmaster.shared.demo_hint
-import com.web.schoolmaster.shared.email_label
-import com.web.schoolmaster.shared.email_placeholder
 import com.web.schoolmaster.shared.forgot_password
 import com.web.schoolmaster.shared.login_headline
 import com.web.schoolmaster.shared.login_illustration
@@ -65,7 +61,7 @@ fun LoginScreen(
     // Form fade-in piece by piece states
     var titleVisible by remember { mutableStateOf(false) }
     var subtitleVisible by remember { mutableStateOf(false) }
-    var emailVisible by remember { mutableStateOf(false) }
+    var usernameVisible by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
     var rememberVisible by remember { mutableStateOf(false) }
     var buttonVisible by remember { mutableStateOf(false) }
@@ -75,7 +71,7 @@ fun LoginScreen(
         delay(100L.milliseconds)
         subtitleVisible = true
         delay(100L.milliseconds)
-        emailVisible = true
+        usernameVisible = true
         delay(100L.milliseconds)
         passwordVisible = true
         delay(100L.milliseconds)
@@ -96,7 +92,7 @@ fun LoginScreen(
         }
     }
 
-    // Gentle floating and pulsing animations for illustration & plus button
+    // Gentle floating and pulsing animations for illustration
     val infiniteTransition = rememberInfiniteTransition(label = "illustrationAnimation")
     val floatOffset by infiniteTransition.animateFloat(
         initialValue = -6f,
@@ -106,15 +102,6 @@ fun LoginScreen(
             repeatMode = RepeatMode.Reverse
         ),
         label = "float"
-    )
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
     )
 
     Row(
@@ -141,7 +128,7 @@ fun LoginScreen(
                 ) {
                     Image(
                         painter = painterResource(Res.drawable.school_master_logo),
-                        contentDescription = "UserBase Logo",
+                        contentDescription = "School Master Logo",
                         modifier = Modifier.size(36.dp)
                     )
                     Text(
@@ -152,7 +139,7 @@ fun LoginScreen(
                     )
                 }
 
-                // Center: Login Illustration Graphic with floating & pulsing plus button
+                // Center: Login Illustration Graphic
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -166,22 +153,6 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
-
-                    // Pulsing plus button badge on illustration
-                    /*Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(end = 40.dp, top = 20.dp)
-                            .size(42.dp)
-                            .scale(pulseScale),
-                        shape = CircleShape,
-                        color = Color(0xFF38BDF8),
-                        shadowElevation = 8.dp
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            PlusIcon(tint = Color.White)
-                        }
-                    }*/
                 }
 
                 // Bottom: Headline & Subtitle
@@ -264,33 +235,27 @@ fun LoginScreen(
                     }
                 }
 
+                // Username field
                 AnimatedVisibility(
-                    visible = emailVisible,
+                    visible = usernameVisible,
                     enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = stringResource(Res.string.email_label),
+                            text = "Username",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF334155),
                             modifier = Modifier.padding(bottom = 6.dp)
                         )
-                        val isEmailValid = state.email.isNotBlank() && state.email.contains("@") && state.email.contains(".")
                         OutlinedTextField(
-                            value = state.email,
-                            onValueChange = { viewModel.onEvent(LoginUiEvent.EmailChanged(it)) },
-                            placeholder = { Text(stringResource(Res.string.email_placeholder), color = Color(0xFF94A3B8)) },
-                            isError = state.emailError != null,
-                            supportingText = { if (state.emailError != null) Text(state.emailError!!, color = MaterialTheme.colorScheme.error) },
+                            value = state.username,
+                            onValueChange = { viewModel.onEvent(LoginUiEvent.UsernameChanged(it)) },
+                            placeholder = { Text("Enter your username", color = Color(0xFF94A3B8)) },
+                            isError = state.usernameError != null,
+                            supportingText = { if (state.usernameError != null) Text(state.usernameError!!, color = MaterialTheme.colorScheme.error) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                            keyboardActions = KeyboardActions(onDone = { viewModel.onEvent(LoginUiEvent.SubmitLogin) }),
-                            trailingIcon = {
-                                if (isEmailValid) {
-                                    CheckIcon(tint = Color(0xFF10B981))
-                                }
-                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -303,6 +268,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // Password field (visible simultaneously with username)
                 AnimatedVisibility(
                     visible = passwordVisible,
                     enter = fadeIn(tween(400)) + slideInVertically(initialOffsetY = { 20 })
@@ -415,7 +381,11 @@ fun LoginScreen(
                                     strokeWidth = 2.dp
                                 )
                             } else {
-                                Text(text = stringResource(Res.string.sign_in), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = stringResource(Res.string.sign_in),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
 

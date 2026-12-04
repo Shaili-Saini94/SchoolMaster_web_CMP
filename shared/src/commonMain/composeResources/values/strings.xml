@@ -8,7 +8,7 @@
     <string name="email_placeholder">you@company.com</string>
     <string name="password_label">Password</string>
     <string name="forgot_password">Forgot password?</string>
-    <string name="password_placeholder">At least 4 characters</string>
+    <string name="password_placeholder">Enter your password</string>
     <string name="sign_in">Sign in</string>
     <string name="demo_hint">Demo: any email and a password of 4+ characters.</string>
     <string name="school_udise_code">School UDISE Code</string>

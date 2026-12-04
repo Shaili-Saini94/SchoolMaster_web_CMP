@@ -9,10 +9,10 @@ class AuthenticateUserUseCase(
     suspend operator fun invoke(email: String, password: String): Result<User> {
         val trimmedEmail = email.trim()
         if (trimmedEmail.isBlank()) {
-            return Result.failure(IllegalArgumentException("Email cannot be empty"))
+            return Result.failure(IllegalArgumentException("Email cannot be empty."))
         }
-        if (password.length < 6) {
-            return Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
+        if (password.length < 1) {
+            return Result.failure(IllegalArgumentException("Password cannot be empty."))
         }
         return authRepository.login(trimmedEmail, password)
     }

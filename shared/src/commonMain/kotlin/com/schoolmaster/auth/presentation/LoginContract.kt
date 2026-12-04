@@ -1,8 +1,8 @@
 package com.schoolmaster.auth.presentation
 
 data class LoginUiState(
-    val email: String = "",
-    val emailError: String? = null,
+    val username: String = "",
+    val usernameError: String? = null,
     val password: String = "",
     val passwordError: String? = null,
     val isPasswordVisible: Boolean = false,
@@ -10,7 +10,9 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val generalError: String? = null,
     val isLoginSuccessful: Boolean = false
-)
+) {
+    val email: String get() = username
+}
 
 data class CreateSchoolUiState(
     val schoolName: String = "",
@@ -49,7 +51,7 @@ data class CreateSchoolUiState(
 )
 
 sealed interface LoginUiEvent {
-    data class EmailChanged(val email: String) : LoginUiEvent
+    data class UsernameChanged(val username: String) : LoginUiEvent
     data class PasswordChanged(val password: String) : LoginUiEvent
     object TogglePasswordVisibility : LoginUiEvent
     data class ToggleRememberMe(val checked: Boolean) : LoginUiEvent
