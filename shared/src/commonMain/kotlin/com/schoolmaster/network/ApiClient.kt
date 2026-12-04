@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 
 object ApiClient {
     val instance = HttpClient {
+        expectSuccess = false
         install(ContentNegotiation) {
             json(Json {
                 ignoreUnknownKeys = true

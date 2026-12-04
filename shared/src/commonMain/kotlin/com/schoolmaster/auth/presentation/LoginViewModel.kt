@@ -102,18 +102,18 @@ class LoginViewModel : ViewModel() {
 
                 val response = authApiService.getUserLoginWithPassword(
                     LoginRequest(
-                        userName = encryptedUserName,
-                        password = encryptedPassword,
-                        usertypeId = 1,
-                        languageId = 1,
-                        os = "string",
-                        platform = "string",
-                        androidVersion = "string",
-                        deviceModel = "string"
+                        usernameOrEmail = encryptedUserName,
+                        password = encryptedPassword
                     )
                 )
 
-                if (response.status == true) {
+                val isSuccess = response.statusCode == 200 || 
+                               response.status == true || 
+                               response.data?.effectiveAccessToken != null || 
+                               response.response?.effectiveAccessToken != null ||
+                               response.message?.equals("Success", ignoreCase = true) == true
+
+                if (isSuccess) {
                     _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
                 } else {
                     _uiState.update {

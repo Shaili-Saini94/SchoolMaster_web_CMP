@@ -36,20 +36,45 @@ data class LoginApiResponse(
     @Serializable(with = VerifyOtpResponseSerializer::class)
     @SerialName("response")
     val response: LoginResponse? = null,
+
+    @Serializable(with = VerifyOtpResponseSerializer::class)
+    @SerialName("data")
+    val data: LoginResponse? = null,
+
+    @SerialName("timestamp")
+    val timestamp: String? = null,
+
+    @SerialName("path")
+    val path: String? = null,
 ) {
     @Serializable
     data class LoginResponse(
-        @SerialName("access_token")
+        @SerialName("accessToken")
         val accessToken: String? = null,
+
+        @SerialName("access_token")
+        val legacyAccessToken: String? = null,
+
+        @SerialName("refreshToken")
+        val refreshToken: String? = null,
+
+        @SerialName("tokenType")
+        val tokenType: String? = null,
 
         @SerialName("user")
         val user: User? = null,
-    )
+    ) {
+        val effectiveAccessToken: String?
+            get() = accessToken ?: legacyAccessToken
+    }
 
     @Serializable
     data class User(
         @SerialName("id")
         val id: String? = null,
+
+        @SerialName("name")
+        val name: String? = null,
 
         @SerialName("username")
         val username: String? = null,
@@ -62,6 +87,12 @@ data class LoginApiResponse(
 
         @SerialName("mobile")
         val mobile: String? = null,
+
+        @SerialName("role")
+        val role: String? = null,
+
+        @SerialName("authprovider")
+        val authprovider: String? = null,
 
         @SerialName("loginAttempt")
         val loginAttempt: Int? = null,

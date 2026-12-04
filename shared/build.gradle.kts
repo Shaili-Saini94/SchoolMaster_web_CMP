@@ -99,7 +99,7 @@ buildkonfig {
 
     defaultConfigs {
         buildConfigField(STRING, "ROOT_URL",
-            System.getenv("ROOT_URL") ?: "https://api-pi.projectinclusion.in/api/v2/")
+            System.getenv("ROOT_URL") ?: "http://125.63.109.2:3600/api/v1/")
         buildConfigField(STRING, "SCHOOL_MASTER",
             System.getenv("SCHOOL_MASTER_URL") ?: "https://school-master-api.rupantar.in/")
     }

@@ -4,5 +4,5 @@ package com.schoolmaster.network
 object ApiConstants {
     val ROOT_URL = BuildKonfig.ROOT_URL
     val SCHOOL_MASTER = BuildKonfig.SCHOOL_MASTER
-    const val appendUser = "users"
+    const val appendAuth = "auth"
 }
