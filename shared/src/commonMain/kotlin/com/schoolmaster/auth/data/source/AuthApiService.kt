@@ -44,7 +44,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getSchoolCategoryMasters(stToken: String = ""): SchoolCategoryMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("school-category-masters") // api end points
         }
         headers {
@@ -58,7 +58,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getSchoolTypeMasters(stToken: String = ""): SchoolTypeMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("school-type-masters") // api end points
         }
         headers {
@@ -72,7 +72,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getStateMasters(stToken: String = ""): StateMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("state-masters") // api end points
         }
         headers {
@@ -86,7 +86,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getDistrictMasters(stateId: String, stToken: String = ""): DistrictMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("state-masters", stateId, "districts") // api end points
         }
         headers {
@@ -100,7 +100,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getBlockMasters(districtId: String, stToken: String = ""): BlockMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("district-masters", districtId, "blocks") // api end points
         }
         headers {
@@ -114,7 +114,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getLocationMasters(stToken: String = ""): LocationMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("location-masters")
         }
         headers {
@@ -128,7 +128,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getStateManagementMasters(stToken: String = ""): StateManagementMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("state-management-masters")
         }
         headers {
@@ -142,7 +142,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getNationalManagementMasters(stToken: String = ""): NationalManagementMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("national-management-masters")
         }
         headers {
@@ -156,7 +156,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getSchoolStatusMasters(stToken: String = ""): SchoolStatusMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("school-status-masters")
         }
         headers {
@@ -170,7 +170,7 @@ class AuthApiService(private val client: HttpClient) {
 
     suspend fun getRegionMasters(stToken: String = ""): RegionMasterResponse = client.get {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("region-master")
         }
         headers {
