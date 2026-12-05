@@ -2,7 +2,13 @@ package com.schoolmaster.dashboard.presentation
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import com.web.schoolmaster.shared.Res
+import com.web.schoolmaster.shared.school_orbit_animated
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,121 +19,71 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.schoolmaster.auth.presentation.LoginViewModel
 
-data class WorkspaceUser(
+data class SchoolItem(
     val id: String,
+    val serialNumber: String,
     val name: String,
-    val email: String,
-    val role: UserRole,
-    val addedDate: String,
-    val avatarColor: Color
+    val udiseCode: String,
+    val schoolId: String,
+    val state: String,
+    val district: String,
+    val block: String
 )
-
-enum class UserRole(val title: String) {
-    Admin("Admin"),
-    Editor("Editor"),
-    Viewer("Viewer")
-}
 
 @Composable
 fun DashboardScreen(
     viewModel: LoginViewModel,
-    userEmail: String = "admin@example.com",
-    // Callback invoked when the "Add School" button is clicked; App.kt routes to CreateSchoolScreen.
+    username: String = "Admin",
     onAddSchool: () -> Unit,
-    onUpdateSchool: () -> Unit,
+    onUpdateSchool: (String) -> Unit,
     onLogout: () -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All users") }
-    var sortByNewest by remember { mutableStateOf(true) }
-    var isGridView by remember { mutableStateOf(false) }
-    var showAddUserDialog by remember { mutableStateOf(false) }
+    var udiseQuery by remember { mutableStateOf("") }
+    var schoolIdQuery by remember { mutableStateOf("") }
+    var executedQuery by remember { mutableStateOf("") }
+    var searchType by remember { mutableStateOf("udise") }
+    var confirmingDeleteId by remember { mutableStateOf<String?>(null) }
 
-    val initialUsers = remember {
-        mutableStateListOf(
-            WorkspaceUser(
-                "1",
-                "Kenji Watanabe",
-                "kenji.w@example.com",
-                UserRole.Viewer,
-                "22 Nov 2026",
-                Color(0xFF64748B)
-            ),
-            WorkspaceUser(
-                "2",
-                "Sofia Martins",
-                "sofia.martins@example.com",
-                UserRole.Editor,
-                "15 Nov 2026",
-                Color(0xFF3B82F6)
-            ),
-            WorkspaceUser(
-                "3",
-                "Daniel Brooks",
-                "daniel.brooks@example.com",
-                UserRole.Viewer,
-                "03 Nov 2026",
-                Color(0xFF10B981)
-            ),
-            WorkspaceUser(
-                "4",
-                "Meera Iyer",
-                "meera.iyer@example.com",
-                UserRole.Editor,
-                "28 Oct 2026",
-                Color(0xFFEC4899)
-            ),
-            WorkspaceUser(
-                "5",
-                "Aarav Sharma",
-                "aarav.sharma@example.com",
-                UserRole.Admin,
-                "12 Oct 2026",
-                Color(0xFFD97706)
-            )
-        )
+    val schoolList = remember { mutableStateListOf<SchoolItem>() }
+
+    val filteredSchools = if (executedQuery.isBlank()) {
+        emptyList()
+    } else {
+        schoolList
     }
 
-    val filteredUsers = initialUsers.filter { user ->
-        val matchesSearch = user.name.contains(searchQuery, ignoreCase = true) ||
-                user.email.contains(searchQuery, ignoreCase = true)
-        val matchesFilter = when (selectedFilter) {
-            "Admins" -> user.role == UserRole.Admin
-            "Editors" -> user.role == UserRole.Editor
-            "Viewers" -> user.role == UserRole.Viewer
-            else -> true
-        }
-        matchesSearch && matchesFilter
-    }.sortedWith(
-        if (sortByNewest) {
-            compareByDescending { it.id }
-        } else {
-            compareBy { it.name }
-        }
-    )
+    val isSearchActive = executedQuery.isNotBlank()
 
-    val allCount = initialUsers.size
-    val adminCount = initialUsers.count { it.role == UserRole.Admin }
-    val editorCount = initialUsers.count { it.role == UserRole.Editor }
-    val viewerCount = initialUsers.count { it.role == UserRole.Viewer }
-
-    Scaffold(
-        topBar = {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color(0xFF0B112B)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0B112B))
+        ) {
+            // Top Bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF101942))
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .background(Color(0xFF0F172A))
+                    .padding(horizontal = 32.dp, vertical = 20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -140,56 +96,50 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = Color(0xFFFBBF24),
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                SchoolIcon(tint = Color(0xFF101942))
+                                SchoolIcon(tint = Color(0xFF0B112B))
                             }
                         }
-                        Text(
-                            text = "School Master",
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column {
+                            Text(
+                                text = "Welcome",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = username,
+                                color = Color(0xFF94A3B8),
+                                fontSize = 12.sp
+                            )
+                        }
                     }
 
-                    // Right User & Log out
+                    // Right Actions
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFF1E293B),
-                            border = BorderStroke(1.dp, Color(0xFF334155))
+                        Button(
+                            onClick = onAddSchool,
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBBF24)),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color(0xFFF59E0B),
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = userEmail.take(1).uppercase(),
-                                            color = Color.White,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
+                                PlusIcon(tint = Color(0xFF0B112B))
                                 Text(
-                                    text = userEmail,
-                                    color = Color.White,
+                                    text = "Create User / School",
+                                    color = Color(0xFF0B112B),
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -202,844 +152,942 @@ fun DashboardScreen(
                             ),
                             border = BorderStroke(1.dp, Color(0xFF334155))
                         ) {
-                            LogoutIcon(tint = Color.White)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "Log out", fontSize = 13.sp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                LogoutIcon(tint = Color.White)
+                                Text(
+                                    text = "Logout",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }
             }
-        },
-        containerColor = Color(0xFFF8FAFC)
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 32.dp, vertical = 24.dp)
-        ) {
-            // Title & Add User button row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+
+            // Main Scrollable Content
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Column {
-                    Text(
-                        text = "Users",
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Everyone who can access your workspace. Tap a card to filter.",
-                        fontSize = 14.sp,
-                        color = Color(0xFF64748B)
-                    )
-                }
-
-                /* Button(
-                     onClick = { showAddUserDialog = true },
-                     shape = RoundedCornerShape(8.dp),
-                     colors = ButtonDefaults.buttonColors(
-                         containerColor = Color(0xFF101942),
-                         contentColor = Color.White
-                     ),
-                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                 ) {
-                     PlusIcon(tint = Color.White)
-                     Spacer(modifier = Modifier.width(8.dp))
-                     Text(text = "Add user", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                 }*/
-
-                Button(
-                    // Trigger navigation; App.kt handles switching to CreateSchoolScreen.
-                    onClick = onAddSchool,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF101942),
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    PlusIcon(tint = Color.White)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Add School", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Stat Cards Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                StatCard(
-                    title = "All users",
-                    count = allCount,
-                    isSelected = selectedFilter == "All users",
-                    iconContent = { GroupIcon(tint = Color(0xFF101942)) },
-                    modifier = Modifier.weight(1f),
-                    onClick = { selectedFilter = "All users" }
-                )
-                StatCard(
-                    title = "Admins",
-                    count = adminCount,
-                    isSelected = selectedFilter == "Admins",
-                    iconContent = { ShieldIcon(tint = Color(0xFF101942)) },
-                    modifier = Modifier.weight(1f),
-                    onClick = { selectedFilter = "Admins" }
-                )
-                StatCard(
-                    title = "Editors",
-                    count = editorCount,
-                    isSelected = selectedFilter == "Editors",
-                    iconContent = { PencilIcon(tint = Color(0xFF101942)) },
-                    modifier = Modifier.weight(1f),
-                    onClick = { selectedFilter = "Editors" }
-                )
-                StatCard(
-                    title = "Viewers",
-                    count = viewerCount,
-                    isSelected = selectedFilter == "Viewers",
-                    iconContent = { EyeIcon(tint = Color(0xFF101942)) },
-                    modifier = Modifier.weight(1f),
-                    onClick = { selectedFilter = "Viewers" }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Search and Controls Bar
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                shadowElevation = 1.dp,
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                // Search Schools Card
+                item {
+                    var isSearchCardHovered by remember { mutableStateOf(false) }
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF131C38)),
+                        border = BorderStroke(1.dp, if (isSearchCardHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        when (event.type) {
+                                            PointerEventType.Enter -> isSearchCardHovered = true
+                                            PointerEventType.Exit -> isSearchCardHovered = false
+                                        }
+                                    }
+                                }
+                            }
                     ) {
-                        // Search field
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    "Search by name or email",
+                                    text = "Search schools",
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Use either option below",
                                     color = Color(0xFF94A3B8),
                                     fontSize = 13.sp
                                 )
-                            },
-                            leadingIcon = { SearchIcon(tint = Color(0xFF94A3B8)) },
-                            singleLine = true,
-                            modifier = Modifier.width(320.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF101942),
-                                unfocusedBorderColor = Color(0xFFCBD5E1)
-                            )
-                        )
-
-                        // Right Controls: count & sort & view mode
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = "${filteredUsers.size} of ${initialUsers.size} shown",
-                                fontSize = 13.sp,
-                                color = Color(0xFF64748B)
-                            )
-
-                            FilterChip(
-                                selected = sortByNewest,
-                                onClick = { sortByNewest = true },
-                                label = { Text("Newest", fontSize = 13.sp) }
-                            )
-                            FilterChip(
-                                selected = !sortByNewest,
-                                onClick = { sortByNewest = false },
-                                label = { Text("Name A-Z", fontSize = 13.sp) }
-                            )
-
-                            IconButton(onClick = { isGridView = false }) {
-                                MenuIcon(
-                                    tint = if (!isGridView) Color(0xFF101942) else Color(
-                                        0xFF94A3B8
-                                    )
-                                )
                             }
-                            IconButton(onClick = { isGridView = true }) {
-                                GridIcon(
-                                    tint = if (isGridView) Color(0xFF101942) else Color(
-                                        0xFF94A3B8
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // UDISE CODE Box with Focus & Hover highlighting
+                                val udiseFocusRequester = remember { FocusRequester() }
+                                var isUdiseFocused by remember { mutableStateOf(false) }
+                                var isUdiseHovered by remember { mutableStateOf(false) }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "UDISE CODE",
+                                        color = Color(0xFFFBBF24),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp
                                     )
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                if (isUdiseFocused) Color(0xFF17203F) else Color(0xFF0F172A),
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .border(
+                                                1.5.dp,
+                                                when {
+                                                    isUdiseFocused -> Color(0xFFFBBF24)
+                                                    isUdiseHovered -> Color(0xFFFBBF24).copy(alpha = 0.7f)
+                                                    else -> Color(0xFF334155)
+                                                },
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .pointerInput(Unit) {
+                                                awaitPointerEventScope {
+                                                    while (true) {
+                                                        val event = awaitPointerEvent()
+                                                        when (event.type) {
+                                                            PointerEventType.Enter -> isUdiseHovered = true
+                                                            PointerEventType.Exit -> isUdiseHovered = false
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            .clickable { udiseFocusRequester.requestFocus() }
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        HashIcon(tint = if (isUdiseFocused) Color(0xFFFBBF24) else Color(0xFF94A3B8))
+                                        OutlinedTextField(
+                                            value = udiseQuery,
+                                            onValueChange = {
+                                                if (it.length <= 13 && it.all { char -> char.isDigit() }) {
+                                                    udiseQuery = it
+                                                    searchType = "udise"
+                                                    if (it.isBlank()) {
+                                                        executedQuery = ""
+                                                        schoolList.clear()
+                                                    } else {
+                                                        schoolIdQuery = ""
+                                                    }
+                                                }
+                                            },
+                                            placeholder = { Text("Enter UDISE code here", color = Color(0xFF475569)) },
+                                            singleLine = true,
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = Color.Transparent,
+                                                unfocusedBorderColor = Color.Transparent,
+                                                disabledBorderColor = Color.Transparent,
+                                                focusedTextColor = Color.White,
+                                                unfocusedTextColor = Color.White
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .focusRequester(udiseFocusRequester)
+                                                .onFocusChanged { isUdiseFocused = it.isFocused }
+                                        )
+
+                                        Button(
+                                            onClick = {
+                                                val query = udiseQuery
+                                                executedQuery = query
+                                                searchType = "udise"
+                                                schoolList.clear()
+                                                viewModel.searchSchoolByUdise(
+                                                    udiseCode = query,
+                                                    onSuccess = { schools ->
+                                                        schoolList.clear()
+                                                        schoolList.addAll(schools)
+                                                    },
+                                                    onError = { err ->
+                                                        schoolList.clear()
+                                                    }
+                                                )
+                                            },
+                                            enabled = udiseQuery.isNotBlank(),
+                                            shape = RoundedCornerShape(6.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(0xFFFBBF24),
+                                                disabledContainerColor = Color(0xFF1E293B),
+                                                disabledContentColor = Color(0xFF475569)
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                SearchIcon(
+                                                    tint = if (udiseQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = "Search",
+                                                    color = if (udiseQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "${udiseQuery.length}/13 digits",
+                                        color = Color(0xFF64748B),
+                                        fontSize = 11.sp
+                                    )
+                                }
+
+                                // OR Circle Divider
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(Color(0xFF0F172A), CircleShape)
+                                        .border(1.dp, Color(0xFF334155), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "OR",
+                                        color = Color(0xFFFBBF24),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                // SCHOOL ID Box with Focus & Hover highlighting
+                                val schoolIdFocusRequester = remember { FocusRequester() }
+                                var isSchoolIdFocused by remember { mutableStateOf(false) }
+                                var isSchoolIdHovered by remember { mutableStateOf(false) }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "SCHOOL ID",
+                                        color = Color(0xFFFBBF24),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp
+                                    )
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                if (isSchoolIdFocused) Color(0xFF17203F) else Color(0xFF0F172A),
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .border(
+                                                1.5.dp,
+                                                when {
+                                                    isSchoolIdFocused -> Color(0xFFFBBF24)
+                                                    isSchoolIdHovered -> Color(0xFFFBBF24).copy(alpha = 0.7f)
+                                                    else -> Color(0xFF334155)
+                                                },
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .pointerInput(Unit) {
+                                                awaitPointerEventScope {
+                                                    while (true) {
+                                                        val event = awaitPointerEvent()
+                                                        when (event.type) {
+                                                            PointerEventType.Enter -> isSchoolIdHovered = true
+                                                            PointerEventType.Exit -> isSchoolIdHovered = false
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            .clickable { schoolIdFocusRequester.requestFocus() }
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        IdCardIcon(tint = if (isSchoolIdFocused) Color(0xFFFBBF24) else Color(0xFF94A3B8))
+                                        OutlinedTextField(
+                                            value = schoolIdQuery,
+                                            onValueChange = {
+                                                if (it.length <= 13) {
+                                                    schoolIdQuery = it
+                                                    searchType = "schoolId"
+                                                    if (it.isBlank()) {
+                                                        executedQuery = ""
+                                                        schoolList.clear()
+                                                    } else {
+                                                        udiseQuery = ""
+                                                    }
+                                                }
+                                            },
+                                            placeholder = { Text("Enter School id here", color = Color(0xFF475569)) },
+                                            singleLine = true,
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = Color.Transparent,
+                                                unfocusedBorderColor = Color.Transparent,
+                                                disabledBorderColor = Color.Transparent,
+                                                focusedTextColor = Color.White,
+                                                unfocusedTextColor = Color.White
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .focusRequester(schoolIdFocusRequester)
+                                                .onFocusChanged { isSchoolIdFocused = it.isFocused }
+                                        )
+
+                                        Button(
+                                            onClick = {
+                                                val query = schoolIdQuery
+                                                executedQuery = query
+                                                searchType = "schoolId"
+                                                schoolList.clear()
+                                                viewModel.searchSchoolById(
+                                                    schoolId = query,
+                                                    onSuccess = { schools ->
+                                                        schoolList.clear()
+                                                        schoolList.addAll(schools)
+                                                    },
+                                                    onError = { err ->
+                                                        schoolList.clear()
+                                                    }
+                                                )
+                                            },
+                                            enabled = schoolIdQuery.isNotBlank() && schoolIdQuery.length <= 13,
+                                            shape = RoundedCornerShape(6.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(0xFFFBBF24),
+                                                disabledContainerColor = Color(0xFF1E293B),
+                                                disabledContentColor = Color(0xFF475569)
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                SearchIcon(
+                                                    tint = if (schoolIdQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = "Search",
+                                                    color = if (schoolIdQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "${schoolIdQuery.length}/13 characters",
+                                        color = Color(0xFF64748B),
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Conditional Section: Results state vs Initial state
+                if (isSearchActive) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(4.dp)
+                                        .height(24.dp)
+                                        .background(Color(0xFFFBBF24), RoundedCornerShape(2.dp))
                                 )
+                                Column {
+                                    Text(
+                                        text = "${filteredSchools.size} schools found",
+                                        color = Color.White,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (searchType == "schoolId") "School ID: $executedQuery" else "UDISE code: $executedQuery",
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 12.sp
+                                    )
+                                }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    items(filteredSchools) { school ->
+                        val isConfirmingDelete = confirmingDeleteId == school.id
+                        var isCardHovered by remember { mutableStateOf(false) }
 
-                    // Table Header
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFF8FAFC), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "USER",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B),
-                            modifier = Modifier.weight(2f)
-                        )
-                        Text(
-                            "ROLE",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            "ADDED",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            "ACTIONS",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B),
-                            modifier = Modifier.width(90.dp)
-                        )
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isCardHovered) Color(0xFFFFFBEB) else Color.White
+                            ),
+                            border = BorderStroke(1.5.dp, if (isCardHovered) Color(0xFFFBBF24) else Color(0xFFE2E8F0)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            when (event.type) {
+                                                PointerEventType.Enter -> isCardHovered = true
+                                                PointerEventType.Exit -> isCardHovered = false
+                                            }
+                                        }
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(if (isCardHovered) 6.dp else 0.dp)
+                                        .fillMaxHeight()
+                                        .background(Color(0xFFFBBF24))
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    // Left side group: Serial Number, Icon, School Name/Badges, State, District, Block
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = school.serialNumber,
+                                            color = Color(0xFF64748B),
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = Color(0xFFFEF3C7),
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                SchoolIcon(tint = Color(0xFFD97706), modifier = Modifier.size(24.dp))
+                                            }
+                                        }
+
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = school.name,
+                                                color = Color(0xFF0F172A),
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Column(
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = Color(0xFFFEF3C7)
+                                                ) {
+                                                    Text(
+                                                        text = "UDISE ${school.udiseCode}",
+                                                        color = Color(0xFF92400E),
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = Color(0xFFF1F5F9)
+                                                ) {
+                                                    Text(
+                                                        text = "ID ${school.schoolId}",
+                                                        color = Color(0xFF475569),
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // State, District, Block beside school info with little padding
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            // State
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Color(0xFFEFF6FF),
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        MapIcon(tint = Color(0xFF3B82F6), modifier = Modifier.size(16.dp))
+                                                    }
+                                                }
+                                                Column {
+                                                    Text(text = "State", color = Color(0xFF64748B), fontSize = 11.sp)
+                                                    Text(text = school.state, color = Color(0xFF0F172A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                }
+                                            }
+
+                                            // District
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Color(0xFFECFDF5),
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        LocationPinIcon(tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                                                    }
+                                                }
+                                                Column {
+                                                    Text(text = "District", color = Color(0xFF64748B), fontSize = 11.sp)
+                                                    Text(text = school.district, color = Color(0xFF0F172A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                }
+                                            }
+
+                                            // Block
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Color(0xFFFEF3C7),
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        BuildingIcon(tint = Color(0xFFD97706), modifier = Modifier.size(16.dp))
+                                                    }
+                                                }
+                                                Column {
+                                                    Text(text = "Block", color = Color(0xFF64748B), fontSize = 11.sp)
+                                                    Text(text = school.block, color = Color(0xFF0F172A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Right side: Edit & Delete buttons in right corner
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        // Edit Button (Grey)
+                                        Button(
+                                            onClick = { onUpdateSchool(school.id) },
+                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9)),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                        ) {
+                                            Text(text = "Edit", color = Color(0xFF475569), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        }
+
+                                        // Delete / Confirm Actions
+                                        if (isConfirmingDelete) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = { confirmingDeleteId = null },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF64748B)),
+                                                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                                ) {
+                                                    Text(text = "Cancel", fontSize = 12.sp)
+                                                }
+
+                                                Button(
+                                                    onClick = {
+                                                        schoolList.remove(school)
+                                                        confirmingDeleteId = null
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                                ) {
+                                                    Text(text = "Confirm", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        } else {
+                                            Button(
+                                                onClick = { confirmingDeleteId = school.id },
+                                                shape = RoundedCornerShape(8.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFEF2F2)),
+                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    TrashIcon(tint = Color(0xFFEF4444), modifier = Modifier.size(14.dp))
+                                                    Text(text = "Delete", color = Color(0xFFEF4444), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
+                } else {
+                    // Initial State: Discover Schools Across India Card
+                    item {
+                        var isDiscoverCardHovered by remember { mutableStateOf(false) }
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C38)),
+                            border = BorderStroke(1.dp, if (isDiscoverCardHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            when (event.type) {
+                                                PointerEventType.Enter -> isDiscoverCardHovered = true
+                                                PointerEventType.Exit -> isDiscoverCardHovered = false
+                                            }
+                                        }
+                                    }
+                                }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(32.dp),
+                                verticalArrangement = Arrangement.spacedBy(32.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(32.dp)
+                                ) {
+                                    // Left Animated Illustration Graphic
+                                    Box(
+                                        modifier = Modifier.size(180.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Image(
+                                            painter = painterResource(Res.drawable.school_orbit_animated),
+                                            contentDescription = "Discover School Illustration",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                                    // Right Description
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = "Discover schools across India",
+                                            color = Color.White,
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Every school has a unique UDISE code and School ID. Search with either one to see its state, district, and block.",
+                                            color = Color(0xFF94A3B8),
+                                            fontSize = 15.sp,
+                                            lineHeight = 22.sp
+                                        )
+                                    }
+                                }
 
-                    // User List
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().height(320.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(items = filteredUsers, key = { it.id }) { user ->
-                            UserRowItem(
-                                user = user,
-                                onEdit = { onUpdateSchool() },
-                                onDelete = { initialUsers.remove(user) }
-                            )
+                                // 3 Step Cards with Hover Effects
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    StepCard(
+                                        stepNumber = "STEP 1",
+                                        title = "Enter a code",
+                                        subtitle = "UDISE or School ID",
+                                        icon = { HashIcon(tint = Color(0xFF0B112B)) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StepCard(
+                                        stepNumber = "STEP 2",
+                                        title = "Search",
+                                        subtitle = "Press Enter or tap Search",
+                                        icon = { SearchIcon(tint = Color(0xFF0B112B)) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StepCard(
+                                        stepNumber = "STEP 3",
+                                        title = "Manage results",
+                                        subtitle = "View details or delete",
+                                        icon = { SchoolIcon(tint = Color(0xFF0B112B)) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-
-    if (showAddUserDialog) {
-        AddUserDialog(
-            onDismiss = { showAddUserDialog = false },
-            onAdd = { name, email, role ->
-                val newId = (initialUsers.size + 1).toString()
-                initialUsers.add(
-                    WorkspaceUser(
-                        id = newId,
-                        name = name,
-                        email = email,
-                        role = role,
-                        addedDate = "Today",
-                        avatarColor = Color(0xFF3B82F6)
-                    )
-                )
-                showAddUserDialog = false
-            }
-        )
-    }
 }
 
 @Composable
-fun StatCard(
+fun StepCard(
+    stepNumber: String,
     title: String,
-    count: Int,
-    isSelected: Boolean,
-    iconContent: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    subtitle: String,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .height(90.dp),
+    var isHovered by remember { mutableStateOf(false) }
+
+    Card(
         shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        border = BorderStroke(
-            if (isSelected) 2.dp else 1.dp,
-            if (isSelected) Color(0xFF101942) else Color(0xFFE2E8F0)
+        colors = CardDefaults.cardColors(
+            containerColor = if (isHovered) Color(0xFF1E293B) else Color(0xFF0F172A)
         ),
-        shadowElevation = if (isSelected) 2.dp else 0.dp
+        border = BorderStroke(1.dp, if (isHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)),
+        modifier = modifier
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        when (event.type) {
+                            PointerEventType.Enter -> isHovered = true
+                            PointerEventType.Exit -> isHovered = false
+                        }
+                    }
+                }
+            }
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = title,
-                    fontSize = 13.sp,
-                    color = Color(0xFF64748B),
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = count.toString(),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
-                )
-            }
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF1F5F9),
-                modifier = Modifier.size(36.dp)
+                color = Color(0xFFFBBF24),
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    iconContent()
+                    icon()
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text = stepNumber, color = Color(0xFFFBBF24), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(text = title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(text = subtitle, color = Color(0xFF64748B), fontSize = 12.sp)
             }
         }
     }
 }
 
-@Composable
-fun UserRowItem(
-    user: WorkspaceUser,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = Modifier.weight(2f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = user.avatarColor,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = user.name.take(1).uppercase(),
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Column {
-                Text(
-                    text = user.name,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
-                )
-                Text(
-                    text = user.email,
-                    fontSize = 12.sp,
-                    color = Color(0xFF64748B)
-                )
-            }
-        }
-
-        Box(modifier = Modifier.weight(1f)) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = when (user.role) {
-                    UserRole.Admin -> Color(0xFF0F172A)
-                    UserRole.Editor -> Color(0xFFDBEAFE)
-                    UserRole.Viewer -> Color(0xFFF1F5F9)
-                }
-            ) {
-                Text(
-                    text = user.role.title,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = when (user.role) {
-                        UserRole.Admin -> Color.White
-                        UserRole.Editor -> Color(0xFF1D4ED8)
-                        UserRole.Viewer -> Color(0xFF475569)
-                    }
-                )
-            }
-        }
-
-        Text(
-            text = user.addedDate,
-            fontSize = 13.sp,
-            color = Color(0xFF64748B),
-            modifier = Modifier.weight(1f)
-        )
-
-        Box(modifier = Modifier.width(90.dp), contentAlignment = Alignment.CenterStart) {
-            OutlinedButton(
-                onClick = onEdit,
-                shape = RoundedCornerShape(6.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF1B72F6)
-                ),
-                border = BorderStroke(1.dp, Color(0xFF4581F6))
-            ) {
-                EditIcon(tint = Color(0xFF1B72F6))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = "Edit", fontSize = 12.sp)
-            }
-        }
-
-        Box(modifier = Modifier.width(90.dp), contentAlignment = Alignment.CenterStart) {
-            OutlinedButton(
-                onClick = onDelete,
-                shape = RoundedCornerShape(6.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFFEF4444)
-                ),
-                border = BorderStroke(1.dp, Color(0xFFFCA5A5))
-            ) {
-                TrashIcon(tint = Color(0xFFEF4444))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = "Delete", fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-fun AddUserDialog(
-    onDismiss: () -> Unit,
-    onAdd: (String, String, UserRole) -> Unit
-) {
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var selectedRole by remember { mutableStateOf(UserRole.Viewer) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add new user") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Full Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("Email Address") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    "Role",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF334155)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UserRole.entries.forEach { role ->
-                        FilterChip(
-                            selected = selectedRole == role,
-                            onClick = { selectedRole = role },
-                            label = { Text(role.title) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (name.isNotBlank() && email.isNotBlank()) {
-                        onAdd(name, email, selectedRole)
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF101942))
-            ) {
-                Text("Add")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-// Custom Canvas Icons
+// Icon Helpers & Canvas Drawing Functions
 @Composable
 fun SchoolIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
-    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            val path = Path().apply {
-                moveTo(size.width * 0.5f, size.height * 0.1f)
-                lineTo(size.width * 0.95f, size.height * 0.35f)
-                lineTo(size.width * 0.5f, size.height * 0.6f)
-                lineTo(size.width * 0.05f, size.height * 0.35f)
-                close()
-            }
-            drawPath(path = path, color = tint)
-            val strokeWidth = 2f.dp.toPx()
-            drawLine(
-                tint,
-                Offset(size.width * 0.3f, size.height * 0.48f),
-                Offset(size.width * 0.3f, size.height * 0.8f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.7f, size.height * 0.48f),
-                Offset(size.width * 0.7f, size.height * 0.8f),
-                strokeWidth,
-                StrokeCap.Round
-            )
+    Canvas(modifier = modifier.size(24.dp)) {
+        val path = Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.15f)
+            lineTo(size.width * 0.95f, size.height * 0.35f)
+            lineTo(size.width * 0.5f, size.height * 0.55f)
+            lineTo(size.width * 0.05f, size.height * 0.35f)
+            close()
         }
+        drawPath(path = path, color = tint)
+
+        val base = Path().apply {
+            moveTo(size.width * 0.2f, size.height * 0.45f)
+            lineTo(size.width * 0.2f, size.height * 0.7f)
+            quadraticTo(size.width * 0.5f, size.height * 0.85f, size.width * 0.8f, size.height * 0.7f)
+            lineTo(size.width * 0.8f, size.height * 0.45f)
+        }
+        drawPath(path = base, color = tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
 @Composable
 fun LogoutIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
-    Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(14.dp)) {
-            val strokeWidth = 2f.dp.toPx()
-            drawArc(
-                tint,
-                startAngle = 90f,
-                sweepAngle = 180f,
-                useCenter = false,
-                style = Stroke(width = strokeWidth)
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.5f, size.height * 0.5f),
-                Offset(size.width, size.height * 0.5f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.75f, size.height * 0.25f),
-                Offset(size.width, size.height * 0.5f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.75f, size.height * 0.75f),
-                Offset(size.width, size.height * 0.5f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-        }
+    Canvas(modifier = modifier.size(18.dp)) {
+        drawRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.1f, size.height * 0.2f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.4f, size.height * 0.6f),
+            style = Stroke(width = 2.dp.toPx())
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.4f, size.height * 0.5f),
+            end = Offset(size.width * 0.9f, size.height * 0.5f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.7f, size.height * 0.25f),
+            end = Offset(size.width * 0.9f, size.height * 0.5f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.7f, size.height * 0.75f),
+            end = Offset(size.width * 0.9f, size.height * 0.5f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     }
 }
 
 @Composable
 fun PlusIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
-    Box(modifier = modifier.size(18.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(14.dp)) {
-            val strokeWidth = 2.5f.dp.toPx()
-            drawLine(
-                tint,
-                Offset(size.width * 0.15f, size.height * 0.5f),
-                Offset(size.width * 0.85f, size.height * 0.5f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.5f, size.height * 0.15f),
-                Offset(size.width * 0.5f, size.height * 0.85f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-        }
+    Canvas(modifier = modifier.size(16.dp)) {
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.5f, size.height * 0.1f),
+            end = Offset(size.width * 0.5f, size.height * 0.9f),
+            strokeWidth = 2.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.1f, size.height * 0.5f),
+            end = Offset(size.width * 0.9f, size.height * 0.5f),
+            strokeWidth = 2.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     }
 }
 
 @Composable
-fun GroupIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            drawCircle(tint, radius = 4f, center = Offset(size.width * 0.5f, size.height * 0.3f))
-            val path = Path().apply {
-                moveTo(size.width * 0.15f, size.height * 0.85f)
-                quadraticTo(
-                    size.width * 0.15f,
-                    size.height * 0.55f,
-                    size.width * 0.5f,
-                    size.height * 0.55f
-                )
-                quadraticTo(
-                    size.width * 0.85f,
-                    size.height * 0.55f,
-                    size.width * 0.85f,
-                    size.height * 0.85f
-                )
-            }
-            drawPath(
-                path = path,
-                color = tint,
-                style = Stroke(width = 2f.dp.toPx(), cap = StrokeCap.Round)
-            )
+fun UserIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(16.dp)) {
+        drawCircle(color = tint, radius = size.width * 0.25f, center = Offset(size.width * 0.5f, size.height * 0.35f))
+        val path = Path().apply {
+            moveTo(size.width * 0.1f, size.height * 0.85f)
+            quadraticTo(size.width * 0.5f, size.height * 0.55f, size.width * 0.9f, size.height * 0.85f)
         }
+        drawPath(path = path, color = tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
 @Composable
-fun ShieldIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            val path = Path().apply {
-                moveTo(size.width * 0.5f, size.height * 0.1f)
-                lineTo(size.width * 0.9f, size.height * 0.25f)
-                lineTo(size.width * 0.9f, size.height * 0.6f)
-                quadraticTo(
-                    size.width * 0.9f,
-                    size.height * 0.9f,
-                    size.width * 0.5f,
-                    size.height * 0.95f
-                )
-                quadraticTo(
-                    size.width * 0.1f,
-                    size.height * 0.9f,
-                    size.width * 0.1f,
-                    size.height * 0.6f
-                )
-                lineTo(size.width * 0.1f, size.height * 0.25f)
-                close()
-            }
-            drawPath(path = path, color = tint, style = Stroke(width = 2f.dp.toPx()))
-        }
+fun HashIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        drawLine(color = tint, start = Offset(size.width * 0.3f, size.height * 0.1f), end = Offset(size.width * 0.3f, size.height * 0.9f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(size.width * 0.7f, size.height * 0.1f), end = Offset(size.width * 0.7f, size.height * 0.9f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(size.width * 0.1f, size.height * 0.35f), end = Offset(size.width * 0.9f, size.height * 0.35f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(size.width * 0.1f, size.height * 0.65f), end = Offset(size.width * 0.9f, size.height * 0.65f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
 @Composable
-fun PencilIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(14.dp)) {
-            val strokeWidth = 2f.dp.toPx()
-            drawLine(
-                tint,
-                Offset(size.width * 0.2f, size.height * 0.8f),
-                Offset(size.width * 0.8f, size.height * 0.2f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.1f, size.height * 0.9f),
-                Offset(size.width * 0.3f, size.height * 0.7f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-        }
+fun IdCardIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        drawRect(color = tint, topLeft = Offset(size.width * 0.1f, size.height * 0.2f), size = androidx.compose.ui.geometry.Size(size.width * 0.8f, size.height * 0.6f), style = Stroke(width = 2.dp.toPx()))
+        drawCircle(color = tint, radius = size.width * 0.15f, center = Offset(size.width * 0.35f, size.height * 0.5f))
+        drawLine(color = tint, start = Offset(size.width * 0.55f, size.height * 0.4f), end = Offset(size.width * 0.75f, size.height * 0.4f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(size.width * 0.55f, size.height * 0.6f), end = Offset(size.width * 0.7f, size.height * 0.6f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
 @Composable
-fun EyeIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            val strokeWidth = 2f.dp.toPx()
-            drawArc(
-                tint,
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                style = Stroke(width = strokeWidth)
-            )
-            drawCircle(tint, radius = 3f, center = center)
-        }
+fun SearchIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        drawCircle(color = tint, radius = size.width * 0.32f, center = Offset(size.width * 0.4f, size.height * 0.4f), style = Stroke(width = 2.dp.toPx()))
+        drawLine(color = tint, start = Offset(size.width * 0.62f, size.height * 0.62f), end = Offset(size.width * 0.85f, size.height * 0.85f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
 @Composable
-fun SearchIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(14.dp)) {
-            val strokeWidth = 2f.dp.toPx()
-            drawCircle(
-                tint,
-                radius = size.width * 0.35f,
-                center = Offset(size.width * 0.4f, size.height * 0.4f),
-                style = Stroke(width = strokeWidth)
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.65f, size.height * 0.65f),
-                Offset(size.width * 0.95f, size.height * 0.95f),
-                strokeWidth,
-                StrokeCap.Round
-            )
+fun MapIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        val path = Path().apply {
+            moveTo(size.width * 0.1f, size.height * 0.3f)
+            lineTo(size.width * 0.35f, size.height * 0.2f)
+            lineTo(size.width * 0.65f, size.height * 0.3f)
+            lineTo(size.width * 0.9f, size.height * 0.2f)
+            lineTo(size.width * 0.9f, size.height * 0.7f)
+            lineTo(size.width * 0.65f, size.height * 0.8f)
+            lineTo(size.width * 0.35f, size.height * 0.7f)
+            lineTo(size.width * 0.1f, size.height * 0.8f)
+            close()
         }
+        drawPath(path = path, color = tint, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
 @Composable
-fun MenuIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(24.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            val strokeWidth = 2f.dp.toPx()
-            drawLine(
-                tint,
-                Offset(0f, size.height * 0.2f),
-                Offset(size.width, size.height * 0.2f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(0f, size.height * 0.5f),
-                Offset(size.width, size.height * 0.5f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(0f, size.height * 0.8f),
-                Offset(size.width, size.height * 0.8f),
-                strokeWidth,
-                StrokeCap.Round
-            )
+fun LocationPinIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        drawCircle(color = tint, radius = size.width * 0.25f, center = Offset(size.width * 0.5f, size.height * 0.4f), style = Stroke(width = 2.dp.toPx()))
+        val path = Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.65f)
+            lineTo(size.width * 0.5f, size.height * 0.85f)
         }
+        drawPath(path = path, color = tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
 @Composable
-fun GridIcon(modifier: Modifier = Modifier, tint: Color = Color.Black) {
-    Box(modifier = modifier.size(24.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            val sizeBox = size.width * 0.4f
-            drawRect(
-                tint,
-                topLeft = Offset(0f, 0f),
-                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
-            )
-            drawRect(
-                tint,
-                topLeft = Offset(sizeBox * 1.5f, 0f),
-                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
-            )
-            drawRect(
-                tint,
-                topLeft = Offset(0f, sizeBox * 1.5f),
-                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
-            )
-            drawRect(
-                tint,
-                topLeft = Offset(sizeBox * 1.5f, sizeBox * 1.5f),
-                size = androidx.compose.ui.geometry.Size(sizeBox, sizeBox)
-            )
+fun BuildingIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        drawRect(color = tint, topLeft = Offset(size.width * 0.25f, size.height * 0.3f), size = androidx.compose.ui.geometry.Size(size.width * 0.5f, size.height * 0.6f), style = Stroke(width = 2.dp.toPx()))
+        val roof = Path().apply {
+            moveTo(size.width * 0.15f, size.height * 0.3f)
+            lineTo(size.width * 0.5f, size.height * 0.1f)
+            lineTo(size.width * 0.85f, size.height * 0.3f)
+            close()
         }
+        drawPath(path = roof, color = tint, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
 @Composable
 fun TrashIcon(modifier: Modifier = Modifier, tint: Color = Color.Red) {
-    Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(12.dp)) {
-            val strokeWidth = 1.8f.dp.toPx()
-            drawLine(
-                tint,
-                Offset(size.width * 0.2f, size.height * 0.3f),
-                Offset(size.width * 0.8f, size.height * 0.3f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawLine(
-                tint,
-                Offset(size.width * 0.4f, size.height * 0.1f),
-                Offset(size.width * 0.6f, size.height * 0.1f),
-                strokeWidth,
-                StrokeCap.Round
-            )
-            drawRect(
-                tint,
-                topLeft = Offset(size.width * 0.3f, size.height * 0.4f),
-                size = androidx.compose.ui.geometry.Size(size.width * 0.4f, size.height * 0.5f),
-                style = Stroke(width = strokeWidth)
-            )
-        }
-    }
-}
-
-@Composable
-fun EditIcon(
-    modifier: Modifier = Modifier,
-    tint: Color = Color(0xFF101942)
-) {
-    Box(
-        modifier = modifier.size(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(14.dp)) {
-            val strokeWidth = 1.6f.dp.toPx()
-
-            // Document / square outline
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(
-                    size.width * 0.12f,
-                    size.height * 0.12f
-                ),
-                size = androidx.compose.ui.geometry.Size(
-                    size.width * 0.62f,
-                    size.height * 0.76f
-                ),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
-                style = Stroke(width = strokeWidth)
-            )
-
-            // Edit symbol overlapping the square
-            drawLine(
-                color = tint,
-                start = Offset(size.width * 0.42f, size.height * 0.66f),
-                end = Offset(size.width * 0.85f, size.height * 0.23f),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round
-            )
-
-            // Edit tip
-            drawLine(
-                color = tint,
-                start = Offset(size.width * 0.42f, size.height * 0.66f),
-                end = Offset(size.width * 0.38f, size.height * 0.79f),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round
-            )
-        }
+    Canvas(modifier = modifier.size(16.dp)) {
+        drawRect(color = tint, topLeft = Offset(size.width * 0.25f, size.height * 0.3f), size = androidx.compose.ui.geometry.Size(size.width * 0.5f, size.height * 0.6f), style = Stroke(width = 2.dp.toPx()))
+        drawLine(color = tint, start = Offset(size.width * 0.1f, size.height * 0.2f), end = Offset(size.width * 0.9f, size.height * 0.2f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(size.width * 0.4f, size.height * 0.1f), end = Offset(size.width * 0.6f, size.height * 0.1f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
