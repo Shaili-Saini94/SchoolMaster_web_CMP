@@ -2,8 +2,10 @@ package com.schoolmaster.auth.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.schoolmaster.auth.data.model.CreateSchoolRequest
 import com.schoolmaster.auth.data.model.LoginRequest
 import com.schoolmaster.auth.data.source.AuthApiService
+import com.schoolmaster.auth.data.source.AuthLocalDataSource
 import com.schoolmaster.network.ApiClient
 import com.schoolmaster.utils.AESEncryption.encryptAES
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 class LoginViewModel : ViewModel() {
 
@@ -21,6 +24,7 @@ class LoginViewModel : ViewModel() {
     val uiCreateSchoolState: StateFlow<CreateSchoolUiState> = _uiCreateState.asStateFlow()
 
     private val authApiService = AuthApiService(ApiClient.instance)
+    private val localDataSource = AuthLocalDataSource() // In a real app, this should be injected
 
     fun reset() {
         _uiState.value = LoginUiState()
@@ -76,6 +80,77 @@ class LoginViewModel : ViewModel() {
                         usernameError = null,
                         passwordError = null
                     )
+                }
+            }
+        }
+    }
+
+    private fun validateAndLogin() {
+        val currentState = _uiState.value
+        val usernameTrimmed = currentState.username.trim()
+        val password = currentState.password
+
+        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
+
+        val passwordError = when {
+            password.isBlank() -> "Password cannot be empty"
+            else -> null
+        }
+
+        if (usernameError != null || passwordError != null) {
+            _uiState.update {
+                it.copy(
+                    usernameError = usernameError,
+                    passwordError = passwordError
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, generalError = null) }
+            try {
+                val encryptedPassword = password.encryptAES().toString().trim()
+                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
+
+                val response = authApiService.getUserLoginWithPassword(
+                    LoginRequest(
+                        usernameOrEmail = encryptedUserName,
+                        password = encryptedPassword
+                    )
+                )
+
+                val isSuccess = response.statusCode == 200 ||
+                        response.status == true ||
+                        response.data?.effectiveAccessToken != null ||
+                        response.response?.effectiveAccessToken != null ||
+                        response.message?.equals("Success", ignoreCase = true) == true
+
+                if (isSuccess) {
+                    val token = response.data?.effectiveAccessToken
+                        ?: response.response?.effectiveAccessToken ?: ""
+                    localDataSource.saveSession(token, usernameTrimmed)
+                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalError = response.message ?: "Invalid username or password"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                // Fallback simulation for offline/demo testing
+                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
+                    localDataSource.saveSession("mock_token", usernameTrimmed)
+                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalError = e.message ?: "An unexpected error occurred"
+                        )
+                    }
                 }
             }
         }
@@ -464,9 +539,15 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isSchoolCategoriesLoading = true, schoolCategoriesError = null) }
+            _uiCreateState.update {
+                it.copy(
+                    isSchoolCategoriesLoading = true,
+                    schoolCategoriesError = null
+                )
+            }
             try {
-                val response = authApiService.getSchoolCategoryMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getSchoolCategoryMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -479,7 +560,8 @@ class LoginViewModel : ViewModel() {
                     _uiCreateState.update {
                         it.copy(
                             isSchoolCategoriesLoading = false,
-                            schoolCategoriesError = response.message ?: "Unable to load school categories"
+                            schoolCategoriesError = response.message
+                                ?: "Unable to load school categories"
                         )
                     }
                 }
@@ -502,9 +584,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isSchoolTypesLoading = true, schoolTypesError = null, schoolTypeOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isSchoolTypesLoading = true,
+                    schoolTypesError = null,
+                    schoolTypeOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getSchoolTypeMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getSchoolTypeMasters(token)
                 if (response.statusCode == 200 || response.data.isNotEmpty()) {
                     _uiCreateState.update {
                         it.copy(
@@ -540,9 +629,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isStatesLoading = true, statesError = null, stateOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isStatesLoading = true,
+                    statesError = null,
+                    stateOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getStateMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getStateMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -575,9 +671,16 @@ class LoginViewModel : ViewModel() {
         if (idToLoad.isBlank()) return
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isDistrictsLoading = true, districtsError = null, districtOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isDistrictsLoading = true,
+                    districtsError = null,
+                    districtOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getDistrictMasters(idToLoad)
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getDistrictMasters(idToLoad, token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -610,9 +713,16 @@ class LoginViewModel : ViewModel() {
         if (idToLoad.isBlank()) return
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isBlocksLoading = true, blocksError = null, blockOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isBlocksLoading = true,
+                    blocksError = null,
+                    blockOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getBlockMasters(idToLoad)
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getBlockMasters(idToLoad, token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -647,9 +757,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isLocationsLoading = true, locationsError = null, locationOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isLocationsLoading = true,
+                    locationsError = null,
+                    locationOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getLocationMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getLocationMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -684,9 +801,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isStateManagementLoading = true, stateManagementApiError = null, stateManagementOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isStateManagementLoading = true,
+                    stateManagementApiError = null,
+                    stateManagementOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getStateManagementMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getStateManagementMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -699,7 +823,8 @@ class LoginViewModel : ViewModel() {
                     _uiCreateState.update {
                         it.copy(
                             isStateManagementLoading = false,
-                            stateManagementApiError = response.message ?: "Unable to load state management"
+                            stateManagementApiError = response.message
+                                ?: "Unable to load state management"
                         )
                     }
                 }
@@ -721,9 +846,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isNationalManagementLoading = true, nationalManagementApiError = null, nationalManagementOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isNationalManagementLoading = true,
+                    nationalManagementApiError = null,
+                    nationalManagementOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getNationalManagementMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getNationalManagementMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -736,7 +868,8 @@ class LoginViewModel : ViewModel() {
                     _uiCreateState.update {
                         it.copy(
                             isNationalManagementLoading = false,
-                            nationalManagementApiError = response.message ?: "Unable to load national management"
+                            nationalManagementApiError = response.message
+                                ?: "Unable to load national management"
                         )
                     }
                 }
@@ -744,7 +877,8 @@ class LoginViewModel : ViewModel() {
                 _uiCreateState.update {
                     it.copy(
                         isNationalManagementLoading = false,
-                        nationalManagementApiError = e.message ?: "Unable to load national management"
+                        nationalManagementApiError = e.message
+                            ?: "Unable to load national management"
                     )
                 }
             }
@@ -758,9 +892,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isSchoolStatusLoading = true, schoolStatusApiError = null, schoolStatusOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isSchoolStatusLoading = true,
+                    schoolStatusApiError = null,
+                    schoolStatusOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getSchoolStatusMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getSchoolStatusMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -773,7 +914,8 @@ class LoginViewModel : ViewModel() {
                     _uiCreateState.update {
                         it.copy(
                             isSchoolStatusLoading = false,
-                            schoolStatusApiError = response.message ?: "Unable to load school status"
+                            schoolStatusApiError = response.message
+                                ?: "Unable to load school status"
                         )
                     }
                 }
@@ -795,9 +937,16 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isRegionsLoading = true, regionsError = null, regionOptions = emptyList()) }
+            _uiCreateState.update {
+                it.copy(
+                    isRegionsLoading = true,
+                    regionsError = null,
+                    regionOptions = emptyList()
+                )
+            }
             try {
-                val response = authApiService.getRegionMasters()
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getRegionMasters(token)
                 if (response.statusCode == 200) {
                     _uiCreateState.update {
                         it.copy(
@@ -826,14 +975,14 @@ class LoginViewModel : ViewModel() {
     }
 
     private fun validateAndCreateSchool() {
-        val currentSchoolState = _uiCreateState.value
-        val school = currentSchoolState.schoolName.trim()
-        val udiseCode = currentSchoolState.usdiseCode.trim()
-        val schoolCategory = currentSchoolState.schoolCategoryName.trim()
-        val schoolType = currentSchoolState.schoolTypeName.trim()
-        val state = currentSchoolState.stateName.trim()
-        val district = currentSchoolState.districtName.trim()
-        val block = currentSchoolState.blockName.trim()
+        val currentState = _uiCreateState.value
+        val school = currentState.schoolName.trim()
+        val udiseCode = currentState.usdiseCode.trim()
+        val schoolCategory = currentState.schoolCategoryName.trim()
+        val schoolType = currentState.schoolTypeName.trim()
+        val state = currentState.stateName.trim()
+        val district = currentState.districtName.trim()
+        val block = currentState.blockName.trim()
 
         // Mandatory fields check
         val schoolError = if (school.isBlank()) "Enter school name" else null
@@ -863,11 +1012,50 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            _uiCreateState.update { it.copy(isLoading = true, generalError = null, isCreateSuccessful = false) }
+            _uiCreateState.update {
+                it.copy(
+                    isLoading = true,
+                    generalError = null,
+                    isCreateSuccessful = false
+                )
+            }
             try {
-                // Simulate network request
-                kotlinx.coroutines.delay(1000)
-                _uiCreateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
+                val formattedDate = getCurrentDateTime()
+
+                val request = CreateSchoolRequest(
+                    name = currentState.schoolName.trim(),
+                    udisecode = currentState.usdiseCode.trim(),
+                    schoolcategoryid = currentState.selectedSchoolCategoryId,
+                    schooltypeid = currentState.selectedSchoolTypeId,
+                    stateid = currentState.selectedStateId,
+                    districtid = currentState.selectedDistrictId,
+                    blockid = currentState.selectedBlockId,
+                    village = currentState.villageName.trim(),
+                    cluster = currentState.clusterName.trim(),
+                    locationid = currentState.selectedLocationId,
+                    statemanagementid = currentState.selectedStateManagementId,
+                    nationalmanagementid = currentState.selectedNationalManagementId,
+                    schoolstatusid = currentState.selectedSchoolStatusId,
+                    status = 1,
+                    createdby = "1", // Should probably come from user session
+                    createddate = formattedDate,
+                    regionid = currentState.selectedRegionId,
+                    ispmshri = currentState.isPmShriName.toBoolean()
+                )
+
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.createSchool(request, token)
+
+                if (response.statusCode == 201 || response.statusCode == 200) {
+                    _uiCreateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalError = response.message ?: "Failed to create school"
+                        )
+                    }
+                }
             } catch (e: Exception) {
                 _uiCreateState.update {
                     it.copy(
@@ -878,71 +1066,8 @@ class LoginViewModel : ViewModel() {
             }
         }
     }
+}
 
-    private fun validateAndLogin() {
-        val currentState = _uiState.value
-        val usernameTrimmed = currentState.username.trim()
-        val password = currentState.password
-
-        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
-
-        val passwordError = when {
-            password.isBlank() -> "Password cannot be empty"
-            else -> null
-        }
-
-        if (usernameError != null || passwordError != null) {
-            _uiState.update {
-                it.copy(
-                    usernameError = usernameError,
-                    passwordError = passwordError
-                )
-            }
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, generalError = null) }
-            try {
-                val encryptedPassword = password.encryptAES().toString().trim()
-                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
-
-                val response = authApiService.getUserLoginWithPassword(
-                    LoginRequest(
-                        usernameOrEmail = encryptedUserName,
-                        password = encryptedPassword
-                    )
-                )
-
-                val isSuccess = response.statusCode == 200 || 
-                               response.status == true || 
-                               response.data?.effectiveAccessToken != null || 
-                               response.response?.effectiveAccessToken != null ||
-                               response.message?.equals("Success", ignoreCase = true) == true
-
-                if (isSuccess) {
-                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = response.message ?: "Invalid username or password"
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                // Fallback simulation for offline/demo testing
-                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
-                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = e.message ?: "An unexpected error occurred"
-                        )
-                    }
-                }
-            }
-        }
-    }
+fun getCurrentDateTime(): String {
+    return Clock.System.now().toString()
 }
