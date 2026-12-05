@@ -22,7 +22,7 @@ data class LoginUiState(
     val generalError: String? = null,
     val isLoginSuccessful: Boolean = false
 ) {
-    val email: String get() = username
+    val email: String get() = email
 }
 
 data class CreateSchoolUiState(

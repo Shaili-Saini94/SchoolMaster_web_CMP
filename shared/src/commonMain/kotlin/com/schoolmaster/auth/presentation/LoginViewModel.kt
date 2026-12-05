@@ -28,10 +28,21 @@ class LoginViewModel : ViewModel() {
     private val authApiService = AuthApiService(ApiClient.instance)
     private val localDataSource = AuthLocalDataSource() // In a real app, this should be injected
 
+    fun getToken(): String? = localDataSource.getToken()
+    fun isLoggedIn(): Boolean = !localDataSource.getToken().isNullOrBlank()
+
+    var selectedSchoolId: String = ""
+        private set
+
+    fun setSelectedSchoolId(id: String) {
+        selectedSchoolId = id
+    }
+
     fun reset() {
         _uiState.value = LoginUiState()
         _uiCreateState.value = CreateSchoolUiState()
         _uiUpdateState.value = CreateSchoolUiState()
+        localDataSource.clearSession()
     }
 
     fun clearCreateSchoolState() {
@@ -130,9 +141,27 @@ class LoginViewModel : ViewModel() {
                         response.message?.equals("Success", ignoreCase = true) == true
 
                 if (isSuccess) {
-                    val token = response.data?.effectiveAccessToken
-                        ?: response.response?.effectiveAccessToken ?: ""
-                    localDataSource.saveSession(token, usernameTrimmed)
+                    val dataObj = response.data ?: response.response
+                    val token = dataObj?.effectiveAccessToken ?: ""
+                    val refreshToken = dataObj?.refreshToken ?: ""
+                    val user = dataObj?.user
+                    val name = user?.name ?: user?.username ?: usernameTrimmed
+                    val username = user?.username ?: usernameTrimmed
+                    val email = user?.email ?: usernameTrimmed
+                    val mobile = user?.mobile ?: ""
+                    val role = user?.role ?: ""
+                    val userId = user?.id ?: ""
+
+                    localDataSource.saveSession(
+                        token = token,
+                        name = name,
+                        username = username,
+                        email = email,
+                        mobile = mobile,
+                        role = role,
+                        userId = userId,
+                        refreshToken = refreshToken
+                    )
                     _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
                 } else {
                     _uiState.update {
@@ -145,7 +174,16 @@ class LoginViewModel : ViewModel() {
             } catch (e: Exception) {
                 // Fallback simulation for offline/demo testing
                 if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
-                    localDataSource.saveSession("mock_token", usernameTrimmed)
+                    localDataSource.saveSession(
+                        token = "mock_token",
+                        name = usernameTrimmed,
+                        username = usernameTrimmed,
+                        email = usernameTrimmed,
+                        mobile = "",
+                        role = "USER",
+                        userId = "1",
+                        refreshToken = "mock_refresh_token"
+                    )
                     _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
                 } else {
                     _uiState.update {
@@ -1603,6 +1641,73 @@ class LoginViewModel : ViewModel() {
                         generalError = e.message ?: "An unexpected error occurred"
                     )
                 }
+            }
+        }
+    }
+
+    fun searchSchoolByUdise(
+        udiseCode: String,
+        onSuccess: (List<com.schoolmaster.dashboard.presentation.SchoolItem>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getSchoolByUdiseCode(udiseCode, token)
+                if (response.status == 1 || response.errorCode == "200") {
+                    val list = response.response.orEmpty().mapIndexed { index, item ->
+                        com.schoolmaster.dashboard.presentation.SchoolItem(
+                            id = item.schoolId?.toString() ?: "",
+                            serialNumber = (index + 1).toString().padStart(2, '0'),
+                            name = item.schoolName ?: "",
+                            udiseCode = item.udiseCode ?: "",
+                            schoolId = item.schoolId?.toString() ?: "",
+                            state = item.stateName ?: "",
+                            district = item.districtName ?: "",
+                            block = item.blockName ?: ""
+                        )
+                    }
+                    onSuccess(list)
+                } else {
+                    onError(response.message ?: "School not found")
+                }
+            } catch (e: Exception) {
+                onError(e.message ?: "Failed to search school by UDISE code")
+            }
+        }
+    }
+
+    fun searchSchoolById(
+        schoolId: String,
+        onSuccess: (List<com.schoolmaster.dashboard.presentation.SchoolItem>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val token = localDataSource.getToken() ?: ""
+                val response = authApiService.getSchoolById(schoolId, token)
+                if (response.statusCode == 200) {
+                    val data = response.data
+                    if (data != null) {
+                        val item = com.schoolmaster.dashboard.presentation.SchoolItem(
+                            id = data.id ?: "",
+                            serialNumber = "01",
+                            name = data.name ?: "",
+                            udiseCode = data.udisecode ?: "",
+                            schoolId = data.id ?: "",
+                            state = data.statename ?: "",
+                            district = data.districtname ?: "",
+                            block = data.blockname ?: ""
+                        )
+                        onSuccess(listOf(item))
+                    } else {
+                        onError("School not found")
+                    }
+                } else {
+                    onError(response.message ?: "School not found")
+                }
+            } catch (e: Exception) {
+                onError(e.message ?: "Failed to search school by ID")
             }
         }
     }

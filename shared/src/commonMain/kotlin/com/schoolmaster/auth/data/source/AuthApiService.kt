@@ -10,6 +10,7 @@ import com.schoolmaster.auth.data.model.LoginRequest
 import com.schoolmaster.auth.data.model.NationalManagementMasterResponse
 import com.schoolmaster.auth.data.model.RegionMasterResponse
 import com.schoolmaster.auth.data.model.SchoolCategoryMasterResponse
+import com.schoolmaster.auth.data.model.SchoolSearchResponse
 import com.schoolmaster.auth.data.model.SchoolStatusMasterResponse
 import com.schoolmaster.auth.data.model.SchoolTypeMasterResponse
 import com.schoolmaster.auth.data.model.StateManagementMasterResponse
@@ -241,4 +242,22 @@ class AuthApiService(private val client: HttpClient) {
         contentType(ContentType.Application.Json)
         setBody(request)
     }.body<CreateSchoolResponse>()
+
+    // get school by udise code
+    suspend fun getSchoolByUdiseCode(
+        udisecode: String,
+        stToken: String = ""
+    ): SchoolSearchResponse = client.get {
+        url {
+            takeFrom(SCHOOL_BASE_URL)
+            appendPathSegments("school-masters", "udisecode", udisecode)
+        }
+        headers {
+            append(HttpHeaders.Accept, "application/json")
+            if (stToken.isNotBlank()) {
+                append(HttpHeaders.Authorization, "Bearer $stToken")
+            }
+        }
+        contentType(ContentType.Application.Json)
+    }.body<SchoolSearchResponse>()
 }

@@ -20,9 +20,9 @@ private enum class AppScreen {
 @Preview
 fun App() {
     SchoolMasterTheme {
-        var isLoggedIn by remember { mutableStateOf(false) }
-        var currentScreen by remember { mutableStateOf(AppScreen.Dashboard) }
         val loginViewModel = remember { LoginViewModel() }
+        var isLoggedIn by remember { mutableStateOf(loginViewModel.isLoggedIn()) }
+        var currentScreen by remember { mutableStateOf(AppScreen.Dashboard) }
 
         if (!isLoggedIn) {
             LoginScreen(
@@ -36,13 +36,14 @@ fun App() {
             when (currentScreen) {
                 AppScreen.Dashboard -> DashboardScreen(
                     viewModel = loginViewModel,
-                    userEmail = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
+                    username = loginViewModel.uiState.value.username.ifBlank { "admin@example.com" },
                     onAddSchool = {
                         loginViewModel.clearCreateSchoolState()
                         currentScreen = AppScreen.CreateSchool
                     },
-                    onUpdateSchool = {
+                    onUpdateSchool = { schoolId ->
                         loginViewModel.clearUpdateSchoolState()
+                        loginViewModel.setSelectedSchoolId(schoolId)
                         currentScreen = AppScreen.UpdateSchool
                     },
                     onLogout = {
