@@ -58,5 +58,11 @@ data class SchoolData(
     @SerialName("regionid")
     val regionid: String? = null,
     @SerialName("ispmshri")
-    val ispmshri: Boolean? = null
+    val ispmshri: Boolean? = null,
+    @SerialName("statename")
+    val statename: String? = null,
+    @SerialName("districtname")
+    val districtname: String? = null,
+    @SerialName("blockname")
+    val blockname: String? = null
 )
