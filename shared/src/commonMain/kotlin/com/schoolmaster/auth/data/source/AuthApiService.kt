@@ -28,12 +28,11 @@ import io.ktor.http.appendPathSegments
 
 class AuthApiService(private val client: HttpClient) {
 
-    private val BASE_URL = ApiConstants.SCHOOL_MASTER
-    private val ROOT_URL = ApiConstants.ROOT_URL
+    private val SCHOOL_BASE_URL = ApiConstants.SCHOOL_BASE_URL
 
     suspend fun getUserLoginWithPassword(request: LoginRequest): LoginApiResponse = client.post {
         url {
-            takeFrom(ROOT_URL)
+            takeFrom(SCHOOL_BASE_URL)
             appendPathSegments(appendAuth, "login") // api end points
         }
         headers {

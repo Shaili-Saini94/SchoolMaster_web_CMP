@@ -2,7 +2,6 @@ package com.schoolmaster.network
 
 @Suppress("PropertyName")
 object ApiConstants {
-    val ROOT_URL = BuildKonfig.ROOT_URL
-    val SCHOOL_MASTER = BuildKonfig.SCHOOL_MASTER
+    val SCHOOL_BASE_URL = BuildKonfig.SCHOOL_BASE_URL
     const val appendAuth = "auth"
 }
