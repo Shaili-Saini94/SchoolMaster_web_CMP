@@ -98,9 +98,9 @@ buildkonfig {
     packageName = "com.schoolmaster.network"
 
     defaultConfigs {
-        buildConfigField(STRING, "ROOT_URL",
-            System.getenv("ROOT_URL") ?: "http://125.63.109.2:3600/api/v1/")
-        buildConfigField(STRING, "SCHOOL_MASTER",
-            System.getenv("SCHOOL_MASTER_URL") ?: "https://school-master-api.rupantar.in/")
+        buildConfigField(STRING, "SCHOOL_BASE_URL",
+            System.getenv("SCHOOL_BASE_URL") ?: "http://125.63.109.2:3600/api/v1/")
+/*        buildConfigField(STRING, "SCHOOL_BASE_URL",
+            System.getenv("SCHOOL_BASE_URL") ?: "https://school-master-api.rupantar.in/")*/
     }
 }
