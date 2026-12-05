@@ -1,5 +1,7 @@
 package com.schoolmaster.auth.data.repository
 
+import com.schoolmaster.auth.data.model.CreateSchoolRequest
+import com.schoolmaster.auth.data.model.CreateSchoolResponse
 import com.schoolmaster.auth.data.source.AuthLocalDataSource
 import com.schoolmaster.auth.domain.model.User
 import com.schoolmaster.auth.domain.repository.AuthRepository
@@ -40,5 +42,9 @@ class AuthRepositoryImpl(
 
     override suspend fun logout() {
         localDataSource.clearSession()
+    }
+
+    override suspend fun createSchool(request: CreateSchoolRequest): Result<CreateSchoolResponse> {
+        TODO("Not yet implemented")
     }
 }

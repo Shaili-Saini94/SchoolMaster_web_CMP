@@ -1,6 +1,8 @@
 package com.schoolmaster.auth.data.source
 
 import com.schoolmaster.auth.data.model.BlockMasterResponse
+import com.schoolmaster.auth.data.model.CreateSchoolRequest
+import com.schoolmaster.auth.data.model.CreateSchoolResponse
 import com.schoolmaster.auth.data.model.DistrictMasterResponse
 import com.schoolmaster.auth.data.model.LocationMasterResponse
 import com.schoolmaster.auth.data.model.LoginApiResponse
@@ -181,4 +183,19 @@ class AuthApiService(private val client: HttpClient) {
         }
         contentType(ContentType.Application.Json)
     }.body<RegionMasterResponse>()
+
+    suspend fun createSchool(request: CreateSchoolRequest, stToken: String = ""): CreateSchoolResponse = client.post {
+        url {
+            takeFrom(SCHOOL_BASE_URL)
+            appendPathSegments("school-masters")
+        }
+        headers {
+            append(HttpHeaders.Accept, "application/json")
+            if (stToken.isNotBlank()) {
+                append(HttpHeaders.Authorization, "Bearer $stToken")
+            }
+        }
+        contentType(ContentType.Application.Json)
+        setBody(request)
+    }.body<CreateSchoolResponse>()
 }
