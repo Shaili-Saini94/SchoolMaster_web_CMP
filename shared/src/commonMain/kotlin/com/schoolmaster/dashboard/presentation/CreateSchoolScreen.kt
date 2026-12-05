@@ -49,13 +49,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -94,76 +94,6 @@ fun CreateSchoolScreen(
     var regionExpanded by remember { mutableStateOf(false) }
     var isPmShriSchool by remember { mutableStateOf(false) }
 
-    val stateList =
-        listOf("Delhi", "Uttar Pradesh", "Haryana", "Rajasthan", "Maharashtra", "Gujarat", "Punjab")
-    val districtList = listOf(
-        "New Delhi",
-        "North Delhi",
-        "South Delhi",
-        "East Delhi",
-        "West Delhi",
-        "Gurugram",
-        "Noida",
-        "Ghaziabad",
-        "Faridabad"
-    )
-    val blockList = listOf(
-        "New Delhi",
-        "Karol Bagh",
-        "Chanakyapuri",
-        "Civil Lines",
-        "Dwarka",
-        "Najafgarh",
-        "Mehrauli",
-        "Vasant Vihar"
-    )
-
-    val schoolCategoryList = listOf(
-        "Primary School",
-        "Upper Primary School",
-        "Secondary School",
-        "Senior Secondary School",
-        "Pre-Primary School",
-        "Composite School"
-    )
-
-    val schoolTypeList = listOf(
-        "Government",
-        "Government Aided",
-        "Private Unaided",
-        "Central Government",
-        "State Government",
-        "Local Body"
-    )
-
-    val locationList = listOf(
-        "Rural", "Urban", "Semi-Urban", "Tribal", "Remote Area"
-    )
-
-    val stateManagementList = listOf(
-        "New Delhi", "Uttar Pradesh", "Haryana", "Punjab"
-    )
-
-    val nationalManagementList = listOf(
-        "India", "Nepal", "Japan", "Kerala"
-    )
-
-    val schoolStatusList = listOf(
-        "Operational", "In-Operational"
-    )
-
-    val regionalZoneList = listOf(
-        "North Zone",
-        "South Zone",
-        "East Zone",
-        "West Zone",
-        "Central Zone",
-        "North-East Zone",
-        "North-West Zone",
-        "South-East Zone",
-        "South-West Zone"
-    )
-
     val createSchoolState by viewModel.uiCreateSchoolState.collectAsState()
     LaunchedEffect(createSchoolState.isCreateSuccessful) {
         if (createSchoolState.isCreateSuccessful) {
@@ -172,11 +102,11 @@ fun CreateSchoolScreen(
     }
 
     // Reveal the content in section 3 after first composition.
-    // Without this, titleVisible/subtitleVisible stay false and AnimatedVisibility hides the UI.
     LaunchedEffect(Unit) {
         emailVisible = true
         passwordVisible = true
         buttonVisible = true
+        viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadSchoolCategories)
     }
 
     LaunchedEffect(createSchoolState.generalError) {
@@ -211,7 +141,7 @@ fun CreateSchoolScreen(
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                SchoolIcon(tint = Color(0xFF101942))
+                                CreateSchoolIcon(tint = Color(0xFF101942))
                             }
                         }
                         Text(
@@ -268,7 +198,7 @@ fun CreateSchoolScreen(
                             ),
                             border = BorderStroke(1.dp, Color(0xFF334155))
                         ) {
-                            LogoutIcon(tint = Color.White)
+                            CreateLogoutIcon(tint = Color.White)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(text = "Log out", fontSize = 13.sp)
                         }
@@ -318,7 +248,7 @@ fun CreateSchoolScreen(
                             horizontal = 16.dp, vertical = 12.dp
                         )
                     ) {
-                        BackIcon(tint = Color.White)
+                        CreateBackIcon(tint = Color.White)
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -481,17 +411,14 @@ fun CreateSchoolScreen(
                                 ExposedDropdownMenuBox(
                                     expanded = schoolCategoryExpanded, onExpandedChange = {
                                         schoolCategoryExpanded = !schoolCategoryExpanded
+                                        if (schoolCategoryExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadSchoolCategories)
+                                        }
                                     }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.schoolCategoryName,
-                                        onValueChange = { cateSchool ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.SchoolCategoryChanged(
-                                                    cateSchool
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -499,20 +426,36 @@ fun CreateSchoolScreen(
                                                 color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.schoolCategoryNameError != null,
+                                        isError = createSchoolState.schoolCategoryNameError != null ||
+                                                createSchoolState.schoolCategoriesError != null,
                                         supportingText = {
-                                            createSchoolState.schoolCategoryNameError?.let {
+                                            val errorText = createSchoolState.schoolCategoryNameError
+                                                ?: createSchoolState.schoolCategoriesError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isSchoolCategoriesLoading) {
+                                                Text(
+                                                    text = "Loading school categories...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = schoolCategoryExpanded
-                                            )
+                                            if (createSchoolState.isSchoolCategoriesLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = schoolCategoryExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -526,13 +469,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = schoolCategoryExpanded,
                                         onDismissRequest = { schoolCategoryExpanded = false }) {
-                                        schoolCategoryList.forEach { schoolCategory ->
+                                        createSchoolState.schoolCategoryOptions.forEach { schoolCategory ->
                                             DropdownMenuItem(text = {
-                                                Text(text = schoolCategory)
+                                                Text(text = schoolCategory.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.SchoolCategoryChanged(
-                                                        schoolCategory
+                                                    CreateSchoolUiEvent.SchoolCategorySelected(
+                                                        id = schoolCategory.id.orEmpty(),
+                                                        name = schoolCategory.name
                                                     )
                                                 )
                                                 schoolCategoryExpanded = false
@@ -570,18 +514,17 @@ fun CreateSchoolScreen(
 
                                 ExposedDropdownMenuBox(
                                     expanded = schoolTypeExpanded,
-                                    onExpandedChange = { schoolTypeExpanded = !schoolTypeExpanded },
+                                    onExpandedChange = { 
+                                        schoolTypeExpanded = !schoolTypeExpanded 
+                                        if (schoolTypeExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadSchoolTypes)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.schoolTypeName,
-                                        onValueChange = { typeSchool ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.SchoolTypeChanged(
-                                                    typeSchool
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -589,20 +532,36 @@ fun CreateSchoolScreen(
                                                 color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.schoolTypeNameError != null,
+                                        isError = createSchoolState.schoolTypeNameError != null ||
+                                                createSchoolState.schoolTypesError != null,
                                         supportingText = {
-                                            createSchoolState.schoolTypeNameError?.let {
+                                            val errorText = createSchoolState.schoolTypeNameError
+                                                ?: createSchoolState.schoolTypesError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isSchoolTypesLoading) {
+                                                Text(
+                                                    text = "Loading school types...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = schoolTypeExpanded
-                                            )
+                                            if (createSchoolState.isSchoolTypesLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = schoolTypeExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -616,13 +575,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = schoolTypeExpanded,
                                         onDismissRequest = { schoolTypeExpanded = false }) {
-                                        schoolTypeList.forEach { schoolType ->
+                                        createSchoolState.schoolTypeOptions.forEach { schoolType ->
                                             DropdownMenuItem(text = {
-                                                Text(text = schoolType)
+                                                Text(text = schoolType.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.SchoolTypeChanged(
-                                                        schoolType
+                                                    CreateSchoolUiEvent.SchoolTypeSelected(
+                                                        id = schoolType.id.orEmpty(),
+                                                        name = schoolType.name
                                                     )
                                                 )
                                                 schoolTypeExpanded = false
@@ -654,38 +614,53 @@ fun CreateSchoolScreen(
 
                                 ExposedDropdownMenuBox(
                                     expanded = stateExpanded,
-                                    onExpandedChange = { stateExpanded = !stateExpanded },
+                                    onExpandedChange = { 
+                                        stateExpanded = !stateExpanded 
+                                        if (stateExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadStates)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.stateName,
-                                        onValueChange = { state ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.StateChanged(
-                                                    state
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
                                                 text = "Select State", color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.stateNameError != null,
+                                        isError = createSchoolState.stateNameError != null ||
+                                                createSchoolState.statesError != null,
                                         supportingText = {
-                                            createSchoolState.stateNameError?.let {
+                                            val errorText = createSchoolState.stateNameError
+                                                ?: createSchoolState.statesError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isStatesLoading) {
+                                                Text(
+                                                    text = "Loading states...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = stateExpanded
-                                            )
+                                            if (createSchoolState.isStatesLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = stateExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -699,13 +674,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = stateExpanded,
                                         onDismissRequest = { stateExpanded = false }) {
-                                        stateList.forEach { state ->
+                                        createSchoolState.stateOptions.forEach { stateItem ->
                                             DropdownMenuItem(text = {
-                                                Text(text = state)
+                                                Text(text = stateItem.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.StateChanged(
-                                                        state
+                                                    CreateSchoolUiEvent.StateSelected(
+                                                        id = stateItem.id.orEmpty(),
+                                                        name = stateItem.name
                                                     )
                                                 )
                                                 stateExpanded = false
@@ -742,38 +718,53 @@ fun CreateSchoolScreen(
 
                                 ExposedDropdownMenuBox(
                                     expanded = districtExpanded,
-                                    onExpandedChange = { districtExpanded = !districtExpanded },
+                                    onExpandedChange = { 
+                                        districtExpanded = !districtExpanded 
+                                        if (districtExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadDistricts)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.districtName,
-                                        onValueChange = { district ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.DistrictChanged(
-                                                    district
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
                                                 text = "Select District", color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.districtNameError != null,
+                                        isError = createSchoolState.districtNameError != null ||
+                                                createSchoolState.districtsError != null,
                                         supportingText = {
-                                            createSchoolState.districtNameError?.let {
+                                            val errorText = createSchoolState.districtNameError
+                                                ?: createSchoolState.districtsError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isDistrictsLoading) {
+                                                Text(
+                                                    text = "Loading districts...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = districtExpanded
-                                            )
+                                            if (createSchoolState.isDistrictsLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = districtExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -787,13 +778,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = districtExpanded,
                                         onDismissRequest = { districtExpanded = false }) {
-                                        districtList.forEach { district ->
+                                        createSchoolState.districtOptions.forEach { districtItem ->
                                             DropdownMenuItem(text = {
-                                                Text(text = district)
+                                                Text(text = districtItem.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.DistrictChanged(
-                                                        district
+                                                    CreateSchoolUiEvent.DistrictSelected(
+                                                        id = districtItem.id.orEmpty(),
+                                                        name = districtItem.name
                                                     )
                                                 )
                                                 districtExpanded = false
@@ -831,38 +823,53 @@ fun CreateSchoolScreen(
 
                                 ExposedDropdownMenuBox(
                                     expanded = blockExpanded,
-                                    onExpandedChange = { blockExpanded = !blockExpanded },
+                                    onExpandedChange = { 
+                                        blockExpanded = !blockExpanded 
+                                        if (blockExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadBlocks)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.blockName,
-                                        onValueChange = { block ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.BlockChanged(
-                                                    block
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
                                                 text = "Select Block", color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.blockNameError != null,
+                                        isError = createSchoolState.blockNameError != null ||
+                                                createSchoolState.blocksError != null,
                                         supportingText = {
-                                            createSchoolState.blockNameError?.let {
+                                            val errorText = createSchoolState.blockNameError
+                                                ?: createSchoolState.blocksError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isBlocksLoading) {
+                                                Text(
+                                                    text = "Loading blocks...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = blockExpanded
-                                            )
+                                            if (createSchoolState.isBlocksLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = blockExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -876,13 +883,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = blockExpanded,
                                         onDismissRequest = { blockExpanded = false }) {
-                                        blockList.forEach { block ->
+                                        createSchoolState.blockOptions.forEach { blockItem ->
                                             DropdownMenuItem(text = {
-                                                Text(text = block)
+                                                Text(text = blockItem.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.BlockChanged(
-                                                        block
+                                                    CreateSchoolUiEvent.BlockSelected(
+                                                        id = blockItem.id.orEmpty(),
+                                                        name = blockItem.name
                                                     )
                                                 )
                                                 blockExpanded = false
@@ -1022,38 +1030,53 @@ fun CreateSchoolScreen(
 
                                 ExposedDropdownMenuBox(
                                     expanded = locationExpanded,
-                                    onExpandedChange = { locationExpanded = !locationExpanded },
+                                    onExpandedChange = { 
+                                        locationExpanded = !locationExpanded
+                                        if (locationExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadLocations)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.locationName,
-                                        onValueChange = { location ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.LocationChanged(
-                                                    location
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
                                                 text = "Select Location", color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.locationNameError != null,
+                                        isError = createSchoolState.locationNameError != null ||
+                                                createSchoolState.locationsError != null,
                                         supportingText = {
-                                            createSchoolState.locationNameError?.let {
+                                            val errorText = createSchoolState.locationNameError
+                                                ?: createSchoolState.locationsError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isLocationsLoading) {
+                                                Text(
+                                                    text = "Loading locations...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = locationExpanded
-                                            )
+                                            if (createSchoolState.isLocationsLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = locationExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -1067,13 +1090,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = locationExpanded,
                                         onDismissRequest = { locationExpanded = false }) {
-                                        locationList.forEach { location ->
+                                        createSchoolState.locationOptions.forEach { location ->
                                             DropdownMenuItem(text = {
-                                                Text(text = location)
+                                                Text(text = location.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.LocationChanged(
-                                                        location
+                                                    CreateSchoolUiEvent.LocationSelected(
+                                                        id = location.id.orEmpty(),
+                                                        name = location.name
                                                     )
                                                 )
                                                 locationExpanded = false
@@ -1101,17 +1125,14 @@ fun CreateSchoolScreen(
                                 ExposedDropdownMenuBox(
                                     expanded = stateManagementExpanded, onExpandedChange = {
                                         stateManagementExpanded = !stateManagementExpanded
+                                        if (stateManagementExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadStateManagement)
+                                        }
                                     }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.stateManagementName,
-                                        onValueChange = { stateManagement ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.StateManagementChanged(
-                                                    stateManagement
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1119,20 +1140,36 @@ fun CreateSchoolScreen(
                                                 color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.stateManagementError != null,
+                                        isError = createSchoolState.stateManagementError != null ||
+                                                createSchoolState.stateManagementApiError != null,
                                         supportingText = {
-                                            createSchoolState.stateManagementError?.let {
+                                            val errorText = createSchoolState.stateManagementError
+                                                ?: createSchoolState.stateManagementApiError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isStateManagementLoading) {
+                                                Text(
+                                                    text = "Loading state management...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = stateManagementExpanded
-                                            )
+                                            if (createSchoolState.isStateManagementLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = stateManagementExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -1146,13 +1183,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = stateManagementExpanded,
                                         onDismissRequest = { stateManagementExpanded = false }) {
-                                        stateManagementList.forEach { stateManagement ->
+                                        createSchoolState.stateManagementOptions.forEach { stateManagement ->
                                             DropdownMenuItem(text = {
-                                                Text(text = stateManagement)
+                                                Text(text = stateManagement.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.StateManagementChanged(
-                                                        stateManagement
+                                                    CreateSchoolUiEvent.StateManagementSelected(
+                                                        id = stateManagement.id.orEmpty(),
+                                                        name = stateManagement.name
                                                     )
                                                 )
                                                 stateManagementExpanded = false
@@ -1180,17 +1218,14 @@ fun CreateSchoolScreen(
                                 ExposedDropdownMenuBox(
                                     expanded = nationalManagementExpanded, onExpandedChange = {
                                         nationalManagementExpanded = !nationalManagementExpanded
+                                        if (nationalManagementExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadNationalManagement)
+                                        }
                                     }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.nationalManagementName,
-                                        onValueChange = { nationalManagement ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.NationalManagementChanged(
-                                                    nationalManagement
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1198,20 +1233,36 @@ fun CreateSchoolScreen(
                                                 color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.nationalManagementError != null,
+                                        isError = createSchoolState.nationalManagementError != null ||
+                                                createSchoolState.nationalManagementApiError != null,
                                         supportingText = {
-                                            createSchoolState.nationalManagementError?.let {
+                                            val errorText = createSchoolState.nationalManagementError
+                                                ?: createSchoolState.nationalManagementApiError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isNationalManagementLoading) {
+                                                Text(
+                                                    text = "Loading national management...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = nationalManagementExpanded
-                                            )
+                                            if (createSchoolState.isNationalManagementLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = nationalManagementExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -1225,13 +1276,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = nationalManagementExpanded,
                                         onDismissRequest = { nationalManagementExpanded = false }) {
-                                        nationalManagementList.forEach { nationalManagement ->
+                                        createSchoolState.nationalManagementOptions.forEach { nationalManagement ->
                                             DropdownMenuItem(text = {
-                                                Text(text = nationalManagement)
+                                                Text(text = nationalManagement.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.NationalManagementChanged(
-                                                        nationalManagement
+                                                    CreateSchoolUiEvent.NationalManagementSelected(
+                                                        id = nationalManagement.id.orEmpty(),
+                                                        name = nationalManagement.name
                                                     )
                                                 )
                                                 nationalManagementExpanded = false
@@ -1265,17 +1317,14 @@ fun CreateSchoolScreen(
                                 ExposedDropdownMenuBox(
                                     expanded = schoolStatusExpanded, onExpandedChange = {
                                         schoolStatusExpanded = !schoolStatusExpanded
+                                        if (schoolStatusExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadSchoolStatus)
+                                        }
                                     }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.schoolStatusName,
-                                        onValueChange = { schoolStatus ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.SchoolStatusChanged(
-                                                    schoolStatus
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1283,20 +1332,36 @@ fun CreateSchoolScreen(
                                                 color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.schoolStatusNameError != null,
+                                        isError = createSchoolState.schoolStatusNameError != null ||
+                                                createSchoolState.schoolStatusApiError != null,
                                         supportingText = {
-                                            createSchoolState.schoolStatusNameError?.let {
+                                            val errorText = createSchoolState.schoolStatusNameError
+                                                ?: createSchoolState.schoolStatusApiError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isSchoolStatusLoading) {
+                                                Text(
+                                                    text = "Loading school status...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = schoolStatusExpanded
-                                            )
+                                            if (createSchoolState.isSchoolStatusLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = schoolStatusExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -1310,13 +1375,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = schoolStatusExpanded,
                                         onDismissRequest = { schoolStatusExpanded = false }) {
-                                        schoolStatusList.forEach { schoolStatus ->
+                                        createSchoolState.schoolStatusOptions.forEach { schoolStatus ->
                                             DropdownMenuItem(text = {
-                                                Text(text = schoolStatus)
+                                                Text(text = schoolStatus.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.SchoolStatusChanged(
-                                                        schoolStatus
+                                                    CreateSchoolUiEvent.SchoolStatusSelected(
+                                                        id = schoolStatus.id.orEmpty(),
+                                                        name = schoolStatus.name
                                                     )
                                                 )
                                                 schoolStatusExpanded = false
@@ -1344,17 +1410,14 @@ fun CreateSchoolScreen(
                                 ExposedDropdownMenuBox(
                                     expanded = regionExpanded, onExpandedChange = {
                                         regionExpanded = !regionExpanded
+                                        if (regionExpanded) {
+                                            viewModel.onCreateSchoolEvent(CreateSchoolUiEvent.LoadRegions)
+                                        }
                                     }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
                                         value = createSchoolState.regionName,
-                                        onValueChange = { region ->
-                                            viewModel.onCreateSchoolEvent(
-                                                CreateSchoolUiEvent.RegionChanged(
-                                                    region
-                                                )
-                                            )
-                                        },
+                                        onValueChange = { },
                                         readOnly = true,
                                         placeholder = {
                                             Text(
@@ -1362,20 +1425,36 @@ fun CreateSchoolScreen(
                                                 color = Color(0xFF94A3B8)
                                             )
                                         },
-                                        isError = createSchoolState.regionNameError != null,
+                                        isError = createSchoolState.regionNameError != null ||
+                                                createSchoolState.regionsError != null,
                                         supportingText = {
-                                            createSchoolState.regionNameError?.let {
+                                            val errorText = createSchoolState.regionNameError
+                                                ?: createSchoolState.regionsError
+                                            if (errorText != null) {
                                                 Text(
-                                                    text = it,
+                                                    text = errorText,
                                                     color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (createSchoolState.isRegionsLoading) {
+                                                Text(
+                                                    text = "Loading regions...",
+                                                    color = Color(0xFF64748B)
                                                 )
                                             }
                                         },
                                         singleLine = true,
                                         trailingIcon = {
-                                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = regionExpanded
-                                            )
+                                            if (createSchoolState.isRegionsLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(20.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color(0xFF101942)
+                                                )
+                                            } else {
+                                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                                    expanded = regionExpanded
+                                                )
+                                            }
                                         },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                             .fillMaxWidth(),
@@ -1389,13 +1468,14 @@ fun CreateSchoolScreen(
                                     ExposedDropdownMenu(
                                         expanded = regionExpanded,
                                         onDismissRequest = { regionExpanded = false }) {
-                                        regionalZoneList.forEach { regionalZone ->
+                                        createSchoolState.regionOptions.forEach { regionItem ->
                                             DropdownMenuItem(text = {
-                                                Text(text = regionalZone)
+                                                Text(text = regionItem.name)
                                             }, onClick = {
                                                 viewModel.onCreateSchoolEvent(
-                                                    CreateSchoolUiEvent.RegionChanged(
-                                                        regionalZone
+                                                    CreateSchoolUiEvent.RegionSelected(
+                                                        id = regionItem.id.orEmpty(),
+                                                        name = regionItem.name
                                                     )
                                                 )
                                                 regionExpanded = false
@@ -1512,7 +1592,7 @@ fun CreateSchoolScreen(
 }
 
 @Composable
-fun BackIcon(
+fun CreateBackIcon(
     modifier: Modifier = Modifier, tint: Color = Color.White
 ) {
     Box(
@@ -1546,6 +1626,87 @@ fun BackIcon(
                 end = Offset(size.width * 0.50f, size.height * 0.85f),
                 strokeWidth = strokeWidth,
                 cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+@Composable
+fun CreateSchoolIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Box(modifier = modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(20.dp)) {
+            val strokeWidth = 2f.dp.toPx()
+            // Roof
+            val roofPath = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width * 0.1f, size.height * 0.5f)
+                lineTo(size.width * 0.5f, size.height * 0.1f)
+                lineTo(size.width * 0.9f, size.height * 0.5f)
+            }
+            drawPath(roofPath, color = tint, style = Stroke(width = strokeWidth))
+            
+            // Base
+            drawRect(
+                color = tint,
+                topLeft = Offset(size.width * 0.2f, size.height * 0.5f),
+                size = androidx.compose.ui.geometry.Size(size.width * 0.6f, size.height * 0.4f),
+                style = Stroke(width = strokeWidth)
+            )
+            
+            // Door
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.45f, size.height * 0.9f),
+                end = Offset(size.width * 0.45f, size.height * 0.7f),
+                strokeWidth = strokeWidth
+            )
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.55f, size.height * 0.9f),
+                end = Offset(size.width * 0.55f, size.height * 0.7f),
+                strokeWidth = strokeWidth
+            )
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.45f, size.height * 0.7f),
+                end = Offset(size.width * 0.55f, size.height * 0.7f),
+                strokeWidth = strokeWidth
+            )
+        }
+    }
+}
+
+@Composable
+fun CreateLogoutIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(14.dp)) {
+            val strokeWidth = 1.5f.dp.toPx()
+            // Door/Box
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width * 0.7f, size.height * 0.1f)
+                lineTo(size.width * 0.2f, size.height * 0.1f)
+                lineTo(size.width * 0.2f, size.height * 0.9f)
+                lineTo(size.width * 0.7f, size.height * 0.9f)
+            }
+            drawPath(path, color = tint, style = Stroke(width = strokeWidth))
+            
+            // Arrow
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.4f, size.height * 0.5f),
+                end = Offset(size.width * 0.9f, size.height * 0.5f),
+                strokeWidth = strokeWidth
+            )
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.9f, size.height * 0.5f),
+                end = Offset(size.width * 0.7f, size.height * 0.3f),
+                strokeWidth = strokeWidth
+            )
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.9f, size.height * 0.5f),
+                end = Offset(size.width * 0.7f, size.height * 0.7f),
+                strokeWidth = strokeWidth
             )
         }
     }

@@ -314,7 +314,7 @@ fun UpdateSchoolScreen(
                             horizontal = 16.dp, vertical = 12.dp
                         )
                     ) {
-                        BackIcon(tint = Color.White)
+                        CreateBackIcon(tint = Color.White)
 
                         Spacer(modifier = Modifier.width(8.dp))
 

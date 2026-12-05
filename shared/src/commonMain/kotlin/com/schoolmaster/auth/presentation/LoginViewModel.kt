@@ -116,6 +116,26 @@ class LoginViewModel : ViewModel() {
                 }
             }
 
+            is CreateSchoolUiEvent.SchoolCategorySelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolCategoryName = event.name,
+                        selectedSchoolCategoryId = event.id,
+                        schoolCategoryNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        schoolTypeName = "",
+                        selectedSchoolTypeId = "",
+                        schoolTypeOptions = emptyList()
+                    )
+                }
+                loadSchoolTypes(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadSchoolCategories -> {
+                loadSchoolCategories()
+            }
+
             is CreateSchoolUiEvent.SchoolTypeChanged -> {
                 _uiCreateState.update {
                     it.copy(
@@ -125,6 +145,26 @@ class LoginViewModel : ViewModel() {
                         isCreateSuccessful = false
                     )
                 }
+            }
+
+            is CreateSchoolUiEvent.SchoolTypeSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolTypeName = event.name,
+                        selectedSchoolTypeId = event.id,
+                        schoolTypeNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        stateName = "",
+                        selectedStateId = "",
+                        stateOptions = emptyList()
+                    )
+                }
+                loadStates(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadSchoolTypes -> {
+                loadSchoolTypes()
             }
 
             is CreateSchoolUiEvent.StateChanged -> {
@@ -138,6 +178,29 @@ class LoginViewModel : ViewModel() {
                 }
             }
 
+            is CreateSchoolUiEvent.StateSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        stateName = event.name,
+                        selectedStateId = event.id,
+                        stateNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        districtName = "",
+                        selectedDistrictId = "",
+                        districtOptions = emptyList(),
+                        blockName = "",
+                        selectedBlockId = "",
+                        blockOptions = emptyList()
+                    )
+                }
+                loadDistricts(event.id)
+            }
+
+            CreateSchoolUiEvent.LoadStates -> {
+                loadStates()
+            }
+
             is CreateSchoolUiEvent.DistrictChanged -> {
                 _uiCreateState.update {
                     it.copy(
@@ -149,6 +212,26 @@ class LoginViewModel : ViewModel() {
                 }
             }
 
+            is CreateSchoolUiEvent.DistrictSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        districtName = event.name,
+                        selectedDistrictId = event.id,
+                        districtNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        blockName = "",
+                        selectedBlockId = "",
+                        blockOptions = emptyList()
+                    )
+                }
+                loadBlocks(event.id)
+            }
+
+            CreateSchoolUiEvent.LoadDistricts -> {
+                loadDistricts()
+            }
+
             is CreateSchoolUiEvent.BlockChanged -> {
                 _uiCreateState.update {
                     it.copy(
@@ -158,6 +241,26 @@ class LoginViewModel : ViewModel() {
                         isCreateSuccessful = false
                     )
                 }
+            }
+
+            is CreateSchoolUiEvent.BlockSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        blockName = event.name,
+                        selectedBlockId = event.id,
+                        blockNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        locationName = "",
+                        selectedLocationId = "",
+                        locationOptions = emptyList()
+                    )
+                }
+                loadLocations(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadBlocks -> {
+                loadBlocks()
             }
 
             is CreateSchoolUiEvent.VillageChanged -> {
@@ -193,6 +296,26 @@ class LoginViewModel : ViewModel() {
                 }
             }
 
+            is CreateSchoolUiEvent.LocationSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        locationName = event.name,
+                        selectedLocationId = event.id,
+                        locationNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        stateManagementName = "",
+                        selectedStateManagementId = "",
+                        stateManagementOptions = emptyList()
+                    )
+                }
+                loadStateManagement(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadLocations -> {
+                loadLocations()
+            }
+
             is CreateSchoolUiEvent.StateManagementChanged -> {
                 _uiCreateState.update {
                     it.copy(
@@ -202,6 +325,26 @@ class LoginViewModel : ViewModel() {
                         isCreateSuccessful = false
                     )
                 }
+            }
+
+            is CreateSchoolUiEvent.StateManagementSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        stateManagementName = event.name,
+                        selectedStateManagementId = event.id,
+                        stateManagementError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        nationalManagementName = "",
+                        selectedNationalManagementId = "",
+                        nationalManagementOptions = emptyList()
+                    )
+                }
+                loadNationalManagement(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadStateManagement -> {
+                loadStateManagement()
             }
 
             is CreateSchoolUiEvent.NationalManagementChanged -> {
@@ -215,6 +358,26 @@ class LoginViewModel : ViewModel() {
                 }
             }
 
+            is CreateSchoolUiEvent.NationalManagementSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        nationalManagementName = event.name,
+                        selectedNationalManagementId = event.id,
+                        nationalManagementError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        schoolStatusName = "",
+                        selectedSchoolStatusId = "",
+                        schoolStatusOptions = emptyList()
+                    )
+                }
+                loadSchoolStatus(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadNationalManagement -> {
+                loadNationalManagement()
+            }
+
             is CreateSchoolUiEvent.SchoolStatusChanged -> {
                 _uiCreateState.update {
                     it.copy(
@@ -226,6 +389,26 @@ class LoginViewModel : ViewModel() {
                 }
             }
 
+            is CreateSchoolUiEvent.SchoolStatusSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        schoolStatusName = event.name,
+                        selectedSchoolStatusId = event.id,
+                        schoolStatusNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false,
+                        regionName = "",
+                        selectedRegionId = "",
+                        regionOptions = emptyList()
+                    )
+                }
+                loadRegions(force = true)
+            }
+
+            CreateSchoolUiEvent.LoadSchoolStatus -> {
+                loadSchoolStatus()
+            }
+
             is CreateSchoolUiEvent.RegionChanged -> {
                 _uiCreateState.update {
                     it.copy(
@@ -235,6 +418,22 @@ class LoginViewModel : ViewModel() {
                         isCreateSuccessful = false
                     )
                 }
+            }
+
+            is CreateSchoolUiEvent.RegionSelected -> {
+                _uiCreateState.update {
+                    it.copy(
+                        regionName = event.name,
+                        selectedRegionId = event.id,
+                        regionNameError = null,
+                        generalError = null,
+                        isCreateSuccessful = false
+                    )
+                }
+            }
+
+            CreateSchoolUiEvent.LoadRegions -> {
+                loadRegions()
             }
 
             is CreateSchoolUiEvent.IsPmShriChanged -> {
@@ -254,6 +453,374 @@ class LoginViewModel : ViewModel() {
 
             CreateSchoolUiEvent.ClearError -> {
                 clearCreateSchoolState()
+            }
+        }
+    }
+
+    private fun loadSchoolCategories() {
+        val currentState = _uiCreateState.value
+        if (currentState.isSchoolCategoriesLoading || currentState.schoolCategoryOptions.isNotEmpty()) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isSchoolCategoriesLoading = true, schoolCategoriesError = null) }
+            try {
+                val response = authApiService.getSchoolCategoryMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isSchoolCategoriesLoading = false,
+                            schoolCategoryOptions = response.data,
+                            schoolCategoriesError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isSchoolCategoriesLoading = false,
+                            schoolCategoriesError = response.message ?: "Unable to load school categories"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isSchoolCategoriesLoading = false,
+                        schoolCategoriesError = e.message ?: "Unable to load school categories"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadSchoolTypes(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (currentState.selectedSchoolCategoryId.isBlank()) return
+        if (!force && (currentState.isSchoolTypesLoading || currentState.schoolTypeOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isSchoolTypesLoading = true, schoolTypesError = null, schoolTypeOptions = emptyList()) }
+            try {
+                val response = authApiService.getSchoolTypeMasters()
+                if (response.statusCode == 200 || response.data.isNotEmpty()) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isSchoolTypesLoading = false,
+                            schoolTypeOptions = response.data,
+                            schoolTypesError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isSchoolTypesLoading = false,
+                            schoolTypesError = response.message ?: "Unable to load school types"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isSchoolTypesLoading = false,
+                        schoolTypesError = e.message ?: "Unable to load school types"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadStates(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (currentState.selectedSchoolTypeId.isBlank()) return
+        if (!force && (currentState.isStatesLoading || currentState.stateOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isStatesLoading = true, statesError = null, stateOptions = emptyList()) }
+            try {
+                val response = authApiService.getStateMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isStatesLoading = false,
+                            stateOptions = response.data,
+                            statesError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isStatesLoading = false,
+                            statesError = response.message ?: "Unable to load states"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isStatesLoading = false,
+                        statesError = e.message ?: "Unable to load states"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadDistricts(stateId: String? = null) {
+        val idToLoad = stateId ?: _uiCreateState.value.selectedStateId
+        if (idToLoad.isBlank()) return
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isDistrictsLoading = true, districtsError = null, districtOptions = emptyList()) }
+            try {
+                val response = authApiService.getDistrictMasters(idToLoad)
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isDistrictsLoading = false,
+                            districtOptions = response.data,
+                            districtsError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isDistrictsLoading = false,
+                            districtsError = response.message ?: "Unable to load districts"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isDistrictsLoading = false,
+                        districtsError = e.message ?: "Unable to load districts"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadBlocks(districtId: String? = null) {
+        val idToLoad = districtId ?: _uiCreateState.value.selectedDistrictId
+        if (idToLoad.isBlank()) return
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isBlocksLoading = true, blocksError = null, blockOptions = emptyList()) }
+            try {
+                val response = authApiService.getBlockMasters(idToLoad)
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isBlocksLoading = false,
+                            blockOptions = response.data,
+                            blocksError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isBlocksLoading = false,
+                            blocksError = response.message ?: "Unable to load blocks"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isBlocksLoading = false,
+                        blocksError = e.message ?: "Unable to load blocks"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadLocations(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (!force && (currentState.isLocationsLoading || currentState.locationOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isLocationsLoading = true, locationsError = null, locationOptions = emptyList()) }
+            try {
+                val response = authApiService.getLocationMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isLocationsLoading = false,
+                            locationOptions = response.data,
+                            locationsError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isLocationsLoading = false,
+                            locationsError = response.message ?: "Unable to load locations"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isLocationsLoading = false,
+                        locationsError = e.message ?: "Unable to load locations"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadStateManagement(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (!force && (currentState.isStateManagementLoading || currentState.stateManagementOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isStateManagementLoading = true, stateManagementApiError = null, stateManagementOptions = emptyList()) }
+            try {
+                val response = authApiService.getStateManagementMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isStateManagementLoading = false,
+                            stateManagementOptions = response.data,
+                            stateManagementApiError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isStateManagementLoading = false,
+                            stateManagementApiError = response.message ?: "Unable to load state management"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isStateManagementLoading = false,
+                        stateManagementApiError = e.message ?: "Unable to load state management"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadNationalManagement(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (!force && (currentState.isNationalManagementLoading || currentState.nationalManagementOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isNationalManagementLoading = true, nationalManagementApiError = null, nationalManagementOptions = emptyList()) }
+            try {
+                val response = authApiService.getNationalManagementMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isNationalManagementLoading = false,
+                            nationalManagementOptions = response.data,
+                            nationalManagementApiError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isNationalManagementLoading = false,
+                            nationalManagementApiError = response.message ?: "Unable to load national management"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isNationalManagementLoading = false,
+                        nationalManagementApiError = e.message ?: "Unable to load national management"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadSchoolStatus(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (!force && (currentState.isSchoolStatusLoading || currentState.schoolStatusOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isSchoolStatusLoading = true, schoolStatusApiError = null, schoolStatusOptions = emptyList()) }
+            try {
+                val response = authApiService.getSchoolStatusMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isSchoolStatusLoading = false,
+                            schoolStatusOptions = response.data,
+                            schoolStatusApiError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isSchoolStatusLoading = false,
+                            schoolStatusApiError = response.message ?: "Unable to load school status"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isSchoolStatusLoading = false,
+                        schoolStatusApiError = e.message ?: "Unable to load school status"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadRegions(force: Boolean = false) {
+        val currentState = _uiCreateState.value
+        if (!force && (currentState.isRegionsLoading || currentState.regionOptions.isNotEmpty())) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiCreateState.update { it.copy(isRegionsLoading = true, regionsError = null, regionOptions = emptyList()) }
+            try {
+                val response = authApiService.getRegionMasters()
+                if (response.statusCode == 200) {
+                    _uiCreateState.update {
+                        it.copy(
+                            isRegionsLoading = false,
+                            regionOptions = response.data,
+                            regionsError = null
+                        )
+                    }
+                } else {
+                    _uiCreateState.update {
+                        it.copy(
+                            isRegionsLoading = false,
+                            regionsError = response.message ?: "Unable to load regions"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiCreateState.update {
+                    it.copy(
+                        isRegionsLoading = false,
+                        regionsError = e.message ?: "Unable to load regions"
+                    )
+                }
             }
         }
     }
