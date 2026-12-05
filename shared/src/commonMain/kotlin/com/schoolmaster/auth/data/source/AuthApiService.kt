@@ -243,23 +243,11 @@ class AuthApiService(private val client: HttpClient) {
         setBody(request)
     }.body<CreateSchoolResponse>()
 
-    // get school by school id
-    suspend fun getSchoolById(id: String, stToken: String = ""): CreateSchoolResponse = client.get {
-        url {
-            takeFrom(SCHOOL_BASE_URL)
-            appendPathSegments("school-masters", id)
-        }
-        headers {
-            append(HttpHeaders.Accept, "application/json")
-            if (stToken.isNotBlank()) {
-                append(HttpHeaders.Authorization, "Bearer $stToken")
-            }
-        }
-        contentType(ContentType.Application.Json)
-    }.body<CreateSchoolResponse>()
-
     // get school by udise code
-    suspend fun getSchoolByUdiseCode(udisecode: String, stToken: String = ""): SchoolSearchResponse = client.get {
+    suspend fun getSchoolByUdiseCode(
+        udisecode: String,
+        stToken: String = ""
+    ): SchoolSearchResponse = client.get {
         url {
             takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("school-masters", "udisecode", udisecode)
