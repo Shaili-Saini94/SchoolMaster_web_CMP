@@ -149,3 +149,44 @@ sealed interface CreateSchoolUiEvent {
     object SubmitSchoolDetails : CreateSchoolUiEvent
     object ClearError : CreateSchoolUiEvent
 }
+
+sealed interface UpdateSchoolUiEvent {
+    object GETSchoolDetails : UpdateSchoolUiEvent
+    data class SchoolNameChanged(val schoolName: String) : UpdateSchoolUiEvent
+    data class UdiseCodeChanged(val udiseCode: String) : UpdateSchoolUiEvent
+    data class SchoolCategoryChanged(val schoolCategory: String) : UpdateSchoolUiEvent
+    data class SchoolCategorySelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadSchoolCategories : UpdateSchoolUiEvent
+    data class SchoolTypeChanged(val schoolType: String) : UpdateSchoolUiEvent
+    data class SchoolTypeSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadSchoolTypes : UpdateSchoolUiEvent
+    data class StateChanged(val state: String) : UpdateSchoolUiEvent
+    data class StateSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadStates : UpdateSchoolUiEvent
+    data class DistrictChanged(val district: String) : UpdateSchoolUiEvent
+    data class DistrictSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadDistricts : UpdateSchoolUiEvent
+    data class BlockChanged(val block: String) : UpdateSchoolUiEvent
+    data class BlockSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadBlocks : UpdateSchoolUiEvent
+    data class VillageChanged(val village: String) : UpdateSchoolUiEvent
+    data class ClusterChanged(val cluster: String) : UpdateSchoolUiEvent
+    data class LocationChanged(val location: String) : UpdateSchoolUiEvent
+    data class LocationSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadLocations : UpdateSchoolUiEvent
+    data class StateManagementChanged(val stateManagement: String) : UpdateSchoolUiEvent
+    data class StateManagementSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadStateManagement : UpdateSchoolUiEvent
+    data class NationalManagementChanged(val nationalManagement: String) : UpdateSchoolUiEvent
+    data class NationalManagementSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadNationalManagement : UpdateSchoolUiEvent
+    data class SchoolStatusChanged(val schoolStatus: String) : UpdateSchoolUiEvent
+    data class SchoolStatusSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadSchoolStatus : UpdateSchoolUiEvent
+    data class RegionChanged(val region: String) : UpdateSchoolUiEvent
+    data class RegionSelected(val id: String, val name: String) : UpdateSchoolUiEvent
+    object LoadRegions : UpdateSchoolUiEvent
+    data class IsPmShriChanged(val isPmShri: String) : UpdateSchoolUiEvent
+    object UpdateSchoolDetails : UpdateSchoolUiEvent
+    object ClearError : UpdateSchoolUiEvent
+}
