@@ -378,12 +378,12 @@ fun LoginScreen(
 
                         Spacer(modifier = Modifier.height(20.dp))
 
-                        Text(
+                        /*Text(
                             text = stringResource(Res.string.demo_hint),
                             fontSize = 12.sp,
                             color = Color(0xFF64748B),
                             modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
+                        )*/
                     }
                 }
             }
