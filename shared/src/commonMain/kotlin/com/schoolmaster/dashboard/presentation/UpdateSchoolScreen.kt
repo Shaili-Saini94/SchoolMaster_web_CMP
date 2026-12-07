@@ -48,7 +48,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +59,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.schoolmaster.auth.presentation.CreateSchoolUiEvent
 import com.schoolmaster.auth.presentation.LoginViewModel
 import com.schoolmaster.auth.presentation.UpdateSchoolUiEvent
 
@@ -89,7 +87,6 @@ fun UpdateSchoolScreen(
     var nationalManagementExpanded by remember { mutableStateOf(false) }
     var schoolStatusExpanded by remember { mutableStateOf(false) }
     var regionExpanded by remember { mutableStateOf(false) }
-    var isPmShriSchool by remember { mutableStateOf(false) }
 
     val updateSchoolState by viewModel.uiUpdateSchoolState.collectAsState()
     LaunchedEffect(updateSchoolState.isCreateSuccessful) {
@@ -1408,6 +1405,9 @@ fun UpdateSchoolScreen(
                                 ExposedDropdownMenuBox(
                                     expanded = regionExpanded, onExpandedChange = {
                                         regionExpanded = !regionExpanded
+                                        if (regionExpanded) {
+                                            viewModel.onUpdateSchoolEvent(UpdateSchoolUiEvent.LoadRegions)
+                                        }
                                     }, modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
@@ -1498,10 +1498,9 @@ fun UpdateSchoolScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
-                                        selected = isPmShriSchool, onClick = {
-                                            isPmShriSchool = true
+                                        selected = updateSchoolState.isPmShriName.toBoolean(), onClick = {
                                             viewModel.onUpdateSchoolEvent(
-                                                UpdateSchoolUiEvent.IsPmShriChanged(isPmShriSchool.toString())
+                                                UpdateSchoolUiEvent.IsPmShriChanged("true")
                                             )
                                         }, colors = RadioButtonDefaults.colors(
                                             selectedColor = Color(0xFF101942)
@@ -1517,10 +1516,9 @@ fun UpdateSchoolScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
-                                        selected = !isPmShriSchool, onClick = {
-                                            isPmShriSchool = false
+                                        selected = !updateSchoolState.isPmShriName.toBoolean(), onClick = {
                                             viewModel.onUpdateSchoolEvent(
-                                                UpdateSchoolUiEvent.IsPmShriChanged(isPmShriSchool.toString())
+                                                UpdateSchoolUiEvent.IsPmShriChanged("false")
                                             )
                                         }, colors = RadioButtonDefaults.colors(
                                             selectedColor = Color(0xFF101942)
