@@ -22,63 +22,83 @@ fun App() {
     SchoolMasterTheme {
         val loginViewModel = remember { LoginViewModel() }
         var isLoggedIn by remember { mutableStateOf(loginViewModel.isLoggedIn()) }
-        var currentScreen by remember { mutableStateOf(AppScreen.Dashboard) }
+
+        var currentScreen by remember {
+            mutableStateOf(
+                when (loginViewModel.getSavedCurrentScreen()) {
+                    "CreateSchool" -> AppScreen.CreateSchool
+                    "UpdateSchool" -> AppScreen.UpdateSchool
+                    else -> AppScreen.Dashboard
+                }
+            )
+        }
+
+        fun navigateTo(screen: AppScreen) {
+            currentScreen = screen
+            loginViewModel.saveCurrentScreen(
+                when (screen) {
+                    AppScreen.CreateSchool -> "CreateSchool"
+                    AppScreen.UpdateSchool -> "UpdateSchool"
+                    else -> "Dashboard"
+                }
+            )
+        }
 
         if (!isLoggedIn) {
             LoginScreen(
                 viewModel = loginViewModel,
                 onLoginSuccess = {
                     isLoggedIn = true
-                    currentScreen = AppScreen.Dashboard
+                    navigateTo(AppScreen.Dashboard)
                 }
             )
         } else {
             when (currentScreen) {
                 AppScreen.Dashboard -> DashboardScreen(
                     viewModel = loginViewModel,
-                    username = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
+                    username = loginViewModel.uiState.value.username.ifBlank { "admin" },
                     onAddSchool = {
                         loginViewModel.clearCreateSchoolState()
-                        currentScreen = AppScreen.CreateSchool
+                        navigateTo(AppScreen.CreateSchool)
                     },
                     onUpdateSchool = { schoolId ->
                         loginViewModel.clearUpdateSchoolState()
                         loginViewModel.setSelectedSchoolId(schoolId)
-                        currentScreen = AppScreen.UpdateSchool
+                        navigateTo(AppScreen.UpdateSchool)
                     },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
-                        currentScreen = AppScreen.Dashboard
+                        navigateTo(AppScreen.Dashboard)
                     }
                 )
 
                 AppScreen.CreateSchool -> CreateSchoolScreen(
                     viewModel = loginViewModel,
-                    token = "Abcd1234!@#$",
-                    userEmail = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
-                    onBackDashboard = { currentScreen = AppScreen.Dashboard },
+                    token = "",
+                    userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
-                        currentScreen = AppScreen.Dashboard
+                        navigateTo(AppScreen.Dashboard)
                     },
                     onCreateSuccessfully = {
-                        currentScreen = AppScreen.Dashboard
+                        navigateTo(AppScreen.Dashboard)
                     }
                 )
 
                 AppScreen.UpdateSchool -> UpdateSchoolScreen(
                     viewModel = loginViewModel,
-                    userEmail = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
-                    onBackDashboard = { currentScreen = AppScreen.Dashboard },
+                    userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
-                        currentScreen = AppScreen.Dashboard
+                        navigateTo(AppScreen.Dashboard)
                     },
                     onUpdateSuccessfully = {
-                        currentScreen = AppScreen.Dashboard
+                        navigateTo(AppScreen.Dashboard)
                     }
                 )
             }

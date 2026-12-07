@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import com.web.schoolmaster.shared.Res
 import com.web.schoolmaster.shared.app_name
 import com.web.schoolmaster.shared.demo_hint
-import com.web.schoolmaster.shared.forgot_password
 import com.web.schoolmaster.shared.login_headline
 import com.web.schoolmaster.shared.login_illustration
 import com.web.schoolmaster.shared.login_subtitle
@@ -337,18 +336,6 @@ fun LoginScreen(
                                 text = "Remember me",
                                 fontSize = 13.sp,
                                 color = Color(0xFF334155),
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-
-                        TextButton(
-                            onClick = { /* Handle Forgot Password */ },
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.forgot_password),
-                                fontSize = 13.sp,
-                                color = Color(0xFF101942),
                                 fontWeight = FontWeight.Medium
                             )
                         }

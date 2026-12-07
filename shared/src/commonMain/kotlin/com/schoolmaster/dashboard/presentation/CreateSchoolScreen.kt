@@ -71,7 +71,7 @@ import com.schoolmaster.auth.presentation.LoginViewModel
 fun CreateSchoolScreen(
     viewModel: LoginViewModel,
     token: String = "admin@example.com",
-    userEmail: String = "admin@example.com",
+    userEmail: String = "admin",
     onBackDashboard: () -> Unit,
     onLogout: () -> Unit,
     onCreateSuccessfully: () -> Unit

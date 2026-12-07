@@ -137,7 +137,7 @@ fun DashboardScreen(
                             ) {
                                 PlusIcon(tint = Color(0xFF0B112B))
                                 Text(
-                                    text = "Create User / School",
+                                    text = "Create School",
                                     color = Color(0xFF0B112B),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
