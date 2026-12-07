@@ -13,6 +13,7 @@ import com.schoolmaster.auth.data.model.StateMaster
 
 data class LoginUiState(
     val username: String = "",
+    val email: String = "",
     val usernameError: String? = null,
     val password: String = "",
     val passwordError: String? = null,
@@ -21,9 +22,7 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val generalError: String? = null,
     val isLoginSuccessful: Boolean = false
-) {
-    val email: String get() = email
-}
+)
 
 data class CreateSchoolUiState(
     val schoolName: String = "",

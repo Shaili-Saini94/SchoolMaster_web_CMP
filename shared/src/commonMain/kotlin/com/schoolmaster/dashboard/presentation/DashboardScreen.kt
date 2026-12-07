@@ -714,7 +714,10 @@ fun DashboardScreen(
                                     ) {
                                         // Edit Button (Grey)
                                         Button(
-                                            onClick = { onUpdateSchool(school.id) },
+                                            onClick = {
+                                                viewModel.setSelectedSchoolId(school.id)
+                                                onUpdateSchool(school.id)
+                                            },
                                             shape = RoundedCornerShape(8.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9)),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)

@@ -28,6 +28,14 @@ class LoginViewModel : ViewModel() {
     private val authApiService = AuthApiService(ApiClient.instance)
     private val localDataSource = AuthLocalDataSource() // In a real app, this should be injected
 
+    init {
+        // Restore the logged-in user's email so it is available after a page reload.
+        val savedEmail = localDataSource.getEmail().orEmpty()
+        if (savedEmail.isNotBlank()) {
+            _uiState.update { it.copy(email = savedEmail) }
+        }
+    }
+
     fun getToken(): String? = localDataSource.getToken()
     fun isLoggedIn(): Boolean = !localDataSource.getToken().isNullOrBlank()
 
@@ -94,104 +102,6 @@ class LoginViewModel : ViewModel() {
                         usernameError = null,
                         passwordError = null
                     )
-                }
-            }
-        }
-    }
-
-    private fun validateAndLogin() {
-        val currentState = _uiState.value
-        val usernameTrimmed = currentState.username.trim()
-        val password = currentState.password
-
-        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
-
-        val passwordError = when {
-            password.isBlank() -> "Password cannot be empty"
-            else -> null
-        }
-
-        if (usernameError != null || passwordError != null) {
-            _uiState.update {
-                it.copy(
-                    usernameError = usernameError,
-                    passwordError = passwordError
-                )
-            }
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, generalError = null) }
-            try {
-                val encryptedPassword = password.encryptAES().toString().trim()
-                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
-
-                val response = authApiService.getUserLoginWithPassword(
-                    LoginRequest(
-                        usernameOrEmail = encryptedUserName,
-                        password = encryptedPassword
-                    )
-                )
-
-                val isSuccess = response.statusCode == 200 ||
-                        response.status == true ||
-                        response.data?.effectiveAccessToken != null ||
-                        response.response?.effectiveAccessToken != null ||
-                        response.message?.equals("Success", ignoreCase = true) == true
-
-                if (isSuccess) {
-                    val dataObj = response.data ?: response.response
-                    val token = dataObj?.effectiveAccessToken ?: ""
-                    val refreshToken = dataObj?.refreshToken ?: ""
-                    val user = dataObj?.user
-                    val name = user?.name ?: user?.username ?: usernameTrimmed
-                    val username = user?.username ?: usernameTrimmed
-                    val email = user?.email ?: usernameTrimmed
-                    val mobile = user?.mobile ?: ""
-                    val role = user?.role ?: ""
-                    val userId = user?.id ?: ""
-
-                    localDataSource.saveSession(
-                        token = token,
-                        name = name,
-                        username = username,
-                        email = email,
-                        mobile = mobile,
-                        role = role,
-                        userId = userId,
-                        refreshToken = refreshToken
-                    )
-                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = response.message ?: "Invalid username or password"
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                // Fallback simulation for offline/demo testing
-                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
-                    localDataSource.saveSession(
-                        token = "mock_token",
-                        name = usernameTrimmed,
-                        username = usernameTrimmed,
-                        email = usernameTrimmed,
-                        mobile = "",
-                        role = "USER",
-                        userId = "1",
-                        refreshToken = "mock_refresh_token"
-                    )
-                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true) }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = e.message ?: "An unexpected error occurred"
-                        )
-                    }
                 }
             }
         }
@@ -576,7 +486,7 @@ class LoginViewModel : ViewModel() {
     fun onUpdateSchoolEvent(event: UpdateSchoolUiEvent) {
         when (event) {
             UpdateSchoolUiEvent.GETSchoolDetails -> {
-                fetchSchoolDetails("12345")
+                fetchSchoolDetails(selectedSchoolId)
             }
 
             is UpdateSchoolUiEvent.SchoolNameChanged -> {
@@ -944,11 +854,111 @@ class LoginViewModel : ViewModel() {
             }
 
             UpdateSchoolUiEvent.UpdateSchoolDetails -> {
-                validateAndUpdateSchool("schoolId")
+                validateAndUpdateSchool(selectedSchoolId)
             }
 
             UpdateSchoolUiEvent.ClearError -> {
                 clearUpdateSchoolState()
+            }
+        }
+    }
+
+    private fun validateAndLogin() {
+        val currentState = _uiState.value
+        val usernameTrimmed = currentState.username.trim()
+        val password = currentState.password
+
+        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
+
+        val passwordError = when {
+            password.isBlank() -> "Password cannot be empty"
+            else -> null
+        }
+
+        if (usernameError != null || passwordError != null) {
+            _uiState.update {
+                it.copy(
+                    usernameError = usernameError,
+                    passwordError = passwordError
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, generalError = null) }
+            try {
+                val encryptedPassword = password.encryptAES().toString().trim()
+                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
+
+                val response = authApiService.getUserLoginWithPassword(
+                    LoginRequest(
+                        usernameOrEmail = encryptedUserName,
+                        password = encryptedPassword
+                    )
+                )
+
+                val isSuccess = response.statusCode == 200 ||
+                        response.status == true ||
+                        response.data?.effectiveAccessToken != null ||
+                        response.response?.effectiveAccessToken != null ||
+                        response.message?.equals("Success", ignoreCase = true) == true
+
+                if (isSuccess) {
+                    val dataObj = response.data ?: response.response
+                    val token = dataObj?.effectiveAccessToken ?: ""
+                    val refreshToken = dataObj?.refreshToken ?: ""
+                    val user = dataObj?.user
+                    val name = user?.name ?: user?.username ?: usernameTrimmed
+                    val username = user?.username ?: usernameTrimmed
+                    val email = user?.email ?: usernameTrimmed
+                    val mobile = user?.mobile ?: ""
+                    val role = user?.role ?: ""
+                    val userId = user?.id ?: ""
+
+                    localDataSource.saveSession(
+                        token = token,
+                        name = name,
+                        username = username,
+                        email = email,
+                        mobile = mobile,
+                        role = role,
+                        userId = userId,
+                        refreshToken = refreshToken
+                    )
+                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true, email = email) }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalError = response.message ?: "Invalid username or password"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                // Fallback simulation for offline/demo testing
+                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
+                    localDataSource.saveSession(
+                        token = "mock_token",
+                        name = usernameTrimmed,
+                        username = usernameTrimmed,
+                        email = usernameTrimmed,
+                        mobile = "",
+                        role = "USER",
+                        userId = "1",
+                        refreshToken = "mock_refresh_token"
+                    )
+                    _uiState.update {
+                        it.copy(isLoading = false, isLoginSuccessful = true, email = usernameTrimmed)
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalError = e.message ?: "An unexpected error occurred"
+                        )
+                    }
+                }
             }
         }
     }

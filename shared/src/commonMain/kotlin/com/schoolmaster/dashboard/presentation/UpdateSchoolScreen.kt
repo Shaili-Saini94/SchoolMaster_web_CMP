@@ -219,7 +219,7 @@ fun UpdateSchoolScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Users",
+                            text = "Update/Edit School Details",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
@@ -228,7 +228,7 @@ fun UpdateSchoolScreen(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = "Everyone who can access your workspace. Tap a card to filter.",
+                            text = "You can update your school by filling the detail below.",
                             fontSize = 14.sp,
                             color = Color(0xFF64748B)
                         )
