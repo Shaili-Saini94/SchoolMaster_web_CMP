@@ -43,11 +43,17 @@ class LoginViewModel : ViewModel() {
     fun getToken(): String? = localDataSource.getToken()
     fun isLoggedIn(): Boolean = !localDataSource.getToken().isNullOrBlank()
 
-    var selectedSchoolId: String = ""
+    var selectedSchoolId: String = localDataSource.getSelectedSchoolId().orEmpty()
         private set
 
     fun setSelectedSchoolId(id: String) {
         selectedSchoolId = id
+        localDataSource.saveSelectedSchoolId(id)
+    }
+
+    fun getSavedCurrentScreen(): String? = localDataSource.getCurrentScreen()
+    fun saveCurrentScreen(screen: String) {
+        localDataSource.saveCurrentScreen(screen)
     }
 
     fun reset() {

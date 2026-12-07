@@ -1,10 +1,10 @@
 package com.schoolmaster.auth.data.source
 
-import kotlinx.browser.localStorage
+import kotlinx.browser.sessionStorage
 
 actual class PlatformStorage actual constructor() {
-    actual fun getItem(key: String): String? = localStorage.getItem(key)
-    actual fun setItem(key: String, value: String) { localStorage.setItem(key, value) }
-    actual fun removeItem(key: String) { localStorage.removeItem(key) }
-    actual fun clear() { localStorage.clear() }
+    actual fun getItem(key: String): String? = sessionStorage.getItem(key)
+    actual fun setItem(key: String, value: String) { sessionStorage.setItem(key, value) }
+    actual fun removeItem(key: String) { sessionStorage.removeItem(key) }
+    actual fun clear() { sessionStorage.clear() }
 }
