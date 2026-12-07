@@ -1000,6 +1000,11 @@ class LoginViewModel : ViewModel() {
                     loadStates(force = true, isUpdate = true)
                     loadDistricts(isUpdate = true)
                     loadBlocks(isUpdate = true)
+                    loadLocations(force = true, isUpdate = true)
+                    loadStateManagement(force = true, isUpdate = true)
+                    loadNationalManagement(force = true, isUpdate = true)
+                    loadSchoolStatus(force = true, isUpdate = true)
+                    loadRegions(force = true, isUpdate = true)
                 } else {
                     _uiUpdateState.update {
                         it.copy(
@@ -1037,10 +1042,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getSchoolCategoryMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedSchoolCategoryId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedSchoolCategoryId }?.name ?: state.schoolCategoryName
+                        } else {
+                            state.schoolCategoryName
+                        }
+                        state.copy(
                             isSchoolCategoriesLoading = false,
                             schoolCategoryOptions = response.data,
+                            schoolCategoryName = selectedName,
                             schoolCategoriesError = null
                         )
                     }
@@ -1084,10 +1095,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getSchoolTypeMasters(token)
                 if (response.statusCode == 200 || response.data.isNotEmpty()) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedSchoolTypeId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedSchoolTypeId }?.name ?: state.schoolTypeName
+                        } else {
+                            state.schoolTypeName
+                        }
+                        state.copy(
                             isSchoolTypesLoading = false,
                             schoolTypeOptions = response.data,
+                            schoolTypeName = selectedName,
                             schoolTypesError = null
                         )
                     }
@@ -1130,10 +1147,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getStateMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedStateId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedStateId }?.name ?: state.stateName
+                        } else {
+                            state.stateName
+                        }
+                        state.copy(
                             isStatesLoading = false,
                             stateOptions = response.data,
+                            stateName = selectedName,
                             statesError = null
                         )
                     }
@@ -1173,10 +1196,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getDistrictMasters(idToLoad, token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedDistrictId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedDistrictId }?.name ?: state.districtName
+                        } else {
+                            state.districtName
+                        }
+                        state.copy(
                             isDistrictsLoading = false,
                             districtOptions = response.data,
+                            districtName = selectedName,
                             districtsError = null
                         )
                     }
@@ -1216,10 +1245,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getBlockMasters(idToLoad, token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedBlockId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedBlockId }?.name ?: state.blockName
+                        } else {
+                            state.blockName
+                        }
+                        state.copy(
                             isBlocksLoading = false,
                             blockOptions = response.data,
+                            blockName = selectedName,
                             blocksError = null
                         )
                     }
@@ -1261,10 +1296,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getLocationMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedLocationId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedLocationId }?.name ?: state.locationName
+                        } else {
+                            state.locationName
+                        }
+                        state.copy(
                             isLocationsLoading = false,
                             locationOptions = response.data,
+                            locationName = selectedName,
                             locationsError = null
                         )
                     }
@@ -1306,10 +1347,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getStateManagementMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedStateManagementId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedStateManagementId }?.name ?: state.stateManagementName
+                        } else {
+                            state.stateManagementName
+                        }
+                        state.copy(
                             isStateManagementLoading = false,
                             stateManagementOptions = response.data,
+                            stateManagementName = selectedName,
                             stateManagementApiError = null
                         )
                     }
@@ -1352,10 +1399,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getNationalManagementMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedNationalManagementId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedNationalManagementId }?.name ?: state.nationalManagementName
+                        } else {
+                            state.nationalManagementName
+                        }
+                        state.copy(
                             isNationalManagementLoading = false,
                             nationalManagementOptions = response.data,
+                            nationalManagementName = selectedName,
                             nationalManagementApiError = null
                         )
                     }
@@ -1399,10 +1452,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getSchoolStatusMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedSchoolStatusId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedSchoolStatusId }?.name ?: state.schoolStatusName
+                        } else {
+                            state.schoolStatusName
+                        }
+                        state.copy(
                             isSchoolStatusLoading = false,
                             schoolStatusOptions = response.data,
+                            schoolStatusName = selectedName,
                             schoolStatusApiError = null
                         )
                     }
@@ -1445,10 +1504,16 @@ class LoginViewModel : ViewModel() {
                 val token = localDataSource.getToken() ?: ""
                 val response = authApiService.getRegionMasters(token)
                 if (response.statusCode == 200) {
-                    stateFlow.update {
-                        it.copy(
+                    stateFlow.update { state ->
+                        val selectedName = if (state.selectedRegionId.isNotBlank()) {
+                            response.data.find { it.id == state.selectedRegionId }?.name ?: state.regionName
+                        } else {
+                            state.regionName
+                        }
+                        state.copy(
                             isRegionsLoading = false,
                             regionOptions = response.data,
+                            regionName = selectedName,
                             regionsError = null
                         )
                     }
