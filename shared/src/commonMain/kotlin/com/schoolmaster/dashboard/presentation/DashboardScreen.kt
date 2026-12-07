@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.schoolmaster.auth.presentation.LoginViewModel
+import com.web.schoolmaster.theme.PrimaryColor
+import com.web.schoolmaster.theme.PrimaryContainerColor
 
 data class SchoolItem(
     val id: String,
@@ -57,7 +59,6 @@ fun DashboardScreen(
     var schoolIdQuery by remember { mutableStateOf("") }
     var executedQuery by remember { mutableStateOf("") }
     var searchType by remember { mutableStateOf("udise") }
-    var confirmingDeleteId by remember { mutableStateOf<String?>(null) }
 
     val schoolList = remember { mutableStateListOf<SchoolItem>() }
 
@@ -273,7 +274,7 @@ fun DashboardScreen(
                                         OutlinedTextField(
                                             value = udiseQuery,
                                             onValueChange = {
-                                                if (it.length <= 13 && it.all { char -> char.isDigit() }) {
+                                                if (it.length <= 13 && it.all { char -> char.isLetterOrDigit() }) {
                                                     udiseQuery = it
                                                     searchType = "udise"
                                                     if (it.isBlank()) {
@@ -344,7 +345,7 @@ fun DashboardScreen(
                                     }
 
                                     Text(
-                                        text = "${udiseQuery.length}/13 digits",
+                                        text = "${udiseQuery.length}/13 characters",
                                         color = Color(0xFF64748B),
                                         fontSize = 11.sp
                                     )
@@ -536,7 +537,6 @@ fun DashboardScreen(
                     }
 
                     items(filteredSchools) { school ->
-                        val isConfirmingDelete = confirmingDeleteId == school.id
                         var isCardHovered by remember { mutableStateOf(false) }
 
                         Card(
@@ -648,12 +648,13 @@ fun DashboardScreen(
                                             // State
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            )
+                                            {
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = Color(0xFFEFF6FF),
-                                                    modifier = Modifier.size(32.dp)
+                                                    modifier = Modifier.size(32.dp).padding(start = 10.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         MapIcon(tint = Color(0xFF3B82F6), modifier = Modifier.size(16.dp))
@@ -668,12 +669,13 @@ fun DashboardScreen(
                                             // District
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            )
+                                            {
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = Color(0xFFECFDF5),
-                                                    modifier = Modifier.size(32.dp)
+                                                    modifier = Modifier.size(32.dp).padding(start = 10.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         LocationPinIcon(tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
@@ -688,12 +690,12 @@ fun DashboardScreen(
                                             // Block
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = Color(0xFFFEF3C7),
-                                                    modifier = Modifier.size(32.dp)
+                                                    modifier = Modifier.size(32.dp).padding(start = 10.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         BuildingIcon(tint = Color(0xFFD97706), modifier = Modifier.size(16.dp))
@@ -707,67 +709,25 @@ fun DashboardScreen(
                                         }
                                     }
 
-                                    // Right side: Edit & Delete buttons in right corner
+                                    // Right side: Edit button in right corner
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        // Edit Button (Grey)
+                                        // Edit Button
                                         Button(
                                             onClick = {
                                                 viewModel.setSelectedSchoolId(school.id)
                                                 onUpdateSchool(school.id)
                                             },
                                             shape = RoundedCornerShape(8.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9)),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(0xFFE5F4FF)
+                                            ),
+                                            border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                                         ) {
                                             Text(text = "Edit", color = Color(0xFF475569), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                        }
-
-                                        // Delete / Confirm Actions
-                                        if (isConfirmingDelete) {
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                OutlinedButton(
-                                                    onClick = { confirmingDeleteId = null },
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF64748B)),
-                                                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                                ) {
-                                                    Text(text = "Cancel", fontSize = 12.sp)
-                                                }
-
-                                                Button(
-                                                    onClick = {
-                                                        schoolList.remove(school)
-                                                        confirmingDeleteId = null
-                                                    },
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                                ) {
-                                                    Text(text = "Confirm", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                                }
-                                            }
-                                        } else {
-                                            Button(
-                                                onClick = { confirmingDeleteId = school.id },
-                                                shape = RoundedCornerShape(8.dp),
-                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFEF2F2)),
-                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    TrashIcon(tint = Color(0xFFEF4444), modifier = Modifier.size(14.dp))
-                                                    Text(text = "Delete", color = Color(0xFFEF4444), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                                }
-                                            }
                                         }
                                     }
                                 }
@@ -1086,11 +1046,4 @@ fun BuildingIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     }
 }
 
-@Composable
-fun TrashIcon(modifier: Modifier = Modifier, tint: Color = Color.Red) {
-    Canvas(modifier = modifier.size(16.dp)) {
-        drawRect(color = tint, topLeft = Offset(size.width * 0.25f, size.height * 0.3f), size = androidx.compose.ui.geometry.Size(size.width * 0.5f, size.height * 0.6f), style = Stroke(width = 2.dp.toPx()))
-        drawLine(color = tint, start = Offset(size.width * 0.1f, size.height * 0.2f), end = Offset(size.width * 0.9f, size.height * 0.2f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(size.width * 0.4f, size.height * 0.1f), end = Offset(size.width * 0.6f, size.height * 0.1f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-    }
-}
+
