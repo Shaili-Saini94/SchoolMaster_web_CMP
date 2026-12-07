@@ -36,6 +36,18 @@ class AuthLocalDataSource {
     fun getRole(): String? = storage.getItem("user_role")?.ifBlank { null }
     fun getUserId(): String? = storage.getItem("user_id")?.ifBlank { null }
 
+    fun saveCurrentScreen(screen: String) {
+        storage.setItem("current_screen", screen)
+    }
+
+    fun getCurrentScreen(): String? = storage.getItem("current_screen")?.ifBlank { null }
+
+    fun saveSelectedSchoolId(id: String) {
+        storage.setItem("selected_school_id", id)
+    }
+
+    fun getSelectedSchoolId(): String? = storage.getItem("selected_school_id")?.ifBlank { null }
+
     fun clearSession() {
         storage.clear()
     }
