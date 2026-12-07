@@ -223,7 +223,7 @@ fun CreateSchoolScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Users",
+                            text = "Create School Details",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
@@ -232,7 +232,7 @@ fun CreateSchoolScreen(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = "Everyone who can access your workspace. Tap a card to filter.",
+                            text = "You can add/create school by filling the detail below.",
                             fontSize = 14.sp,
                             color = Color(0xFF64748B)
                         )

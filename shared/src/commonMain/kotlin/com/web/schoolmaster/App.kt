@@ -36,7 +36,7 @@ fun App() {
             when (currentScreen) {
                 AppScreen.Dashboard -> DashboardScreen(
                     viewModel = loginViewModel,
-                    username = loginViewModel.uiState.value.username.ifBlank { "admin@example.com" },
+                    username = loginViewModel.uiState.value.email.ifBlank { "admin@example.com" },
                     onAddSchool = {
                         loginViewModel.clearCreateSchoolState()
                         currentScreen = AppScreen.CreateSchool
