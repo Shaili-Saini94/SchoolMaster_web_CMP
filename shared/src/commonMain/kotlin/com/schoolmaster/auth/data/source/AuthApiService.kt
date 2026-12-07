@@ -30,6 +30,7 @@ import io.ktor.http.contentType
 import io.ktor.http.takeFrom
 import io.ktor.http.appendPathSegments
 
+
 class AuthApiService(private val client: HttpClient) {
 
     private val SCHOOL_BASE_URL = ApiConstants.SCHOOL_BASE_URL
