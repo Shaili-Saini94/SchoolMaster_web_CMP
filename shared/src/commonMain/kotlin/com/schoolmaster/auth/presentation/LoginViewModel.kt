@@ -7,6 +7,10 @@ import com.schoolmaster.auth.data.model.LoginRequest
 import com.schoolmaster.auth.data.source.AuthApiService
 import com.schoolmaster.auth.data.source.AuthLocalDataSource
 import com.schoolmaster.network.ApiClient
+import com.schoolmaster.network.AppError
+import com.schoolmaster.network.NetworkResult
+import com.schoolmaster.network.safeApiCall
+import com.schoolmaster.network.toUserFriendlyMessage
 import com.schoolmaster.utils.AESEncryption.encryptAES
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -109,6 +113,97 @@ class LoginViewModel : ViewModel() {
                         passwordError = null
                     )
                 }
+            }
+        }
+    }
+
+    private fun validateAndLogin() {
+        val currentState = _uiState.value
+        val usernameTrimmed = currentState.username.trim()
+        val password = currentState.password
+
+        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
+
+        val passwordError = when {
+            password.isBlank() -> "Password cannot be empty"
+            else -> null
+        }
+
+        if (usernameError != null || passwordError != null) {
+            _uiState.update {
+                it.copy(
+                    usernameError = usernameError,
+                    passwordError = passwordError
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, generalError = null) }
+            
+            val encryptedPassword = password.encryptAES().toString().trim()
+            val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
+
+            val result = safeApiCall {
+                authApiService.getUserLoginWithPassword(
+                    LoginRequest(
+                        usernameOrEmail = encryptedUserName,
+                        password = encryptedPassword
+                    )
+                )
+            }
+
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    val isSuccess = response.statusCode == 200 ||
+                            response.status == true ||
+                            response.data?.effectiveAccessToken != null ||
+                            response.response?.effectiveAccessToken != null ||
+                            response.message?.equals("Success", ignoreCase = true) == true
+
+                    if (isSuccess) {
+                        val dataObj = response.data ?: response.response
+                        val token = dataObj?.effectiveAccessToken ?: ""
+                        val refreshToken = dataObj?.refreshToken ?: ""
+                        val user = dataObj?.user
+                        val name = user?.name ?: user?.username ?: usernameTrimmed
+                        val username = user?.username ?: usernameTrimmed
+                        val email = user?.email ?: usernameTrimmed
+                        val mobile = user?.mobile ?: ""
+                        val role = user?.role ?: ""
+                        val userId = user?.id ?: ""
+
+                        localDataSource.saveSession(
+                            token = token,
+                            name = name,
+                            username = username,
+                            email = email,
+                            mobile = mobile,
+                            role = role,
+                            userId = userId,
+                            refreshToken = refreshToken
+                        )
+                        _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true, email = email) }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                generalError = response.message ?: "Invalid username or password"
+                            )
+                        }
+                    }
+                }
+                is NetworkResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalError = result.error.toUserFriendlyMessage()
+                        )
+                    }
+                }
+                NetworkResult.Loading -> { /* Handled manually */ }
             }
         }
     }
@@ -869,163 +964,70 @@ class LoginViewModel : ViewModel() {
         }
     }
 
-    private fun validateAndLogin() {
-        val currentState = _uiState.value
-        val usernameTrimmed = currentState.username.trim()
-        val password = currentState.password
-
-        val usernameError = if (usernameTrimmed.isBlank()) "Username cannot be empty" else null
-
-        val passwordError = when {
-            password.isBlank() -> "Password cannot be empty"
-            else -> null
-        }
-
-        if (usernameError != null || passwordError != null) {
-            _uiState.update {
-                it.copy(
-                    usernameError = usernameError,
-                    passwordError = passwordError
-                )
-            }
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, generalError = null) }
-            try {
-                val encryptedPassword = password.encryptAES().toString().trim()
-                val encryptedUserName = usernameTrimmed.encryptAES().toString().trim()
-
-                val response = authApiService.getUserLoginWithPassword(
-                    LoginRequest(
-                        usernameOrEmail = encryptedUserName,
-                        password = encryptedPassword
-                    )
-                )
-
-                val isSuccess = response.statusCode == 200 ||
-                        response.status == true ||
-                        response.data?.effectiveAccessToken != null ||
-                        response.response?.effectiveAccessToken != null ||
-                        response.message?.equals("Success", ignoreCase = true) == true
-
-                if (isSuccess) {
-                    val dataObj = response.data ?: response.response
-                    val token = dataObj?.effectiveAccessToken ?: ""
-                    val refreshToken = dataObj?.refreshToken ?: ""
-                    val user = dataObj?.user
-                    val name = user?.name ?: user?.username ?: usernameTrimmed
-                    val username = user?.username ?: usernameTrimmed
-                    val email = user?.email ?: usernameTrimmed
-                    val mobile = user?.mobile ?: ""
-                    val role = user?.role ?: ""
-                    val userId = user?.id ?: ""
-
-                    localDataSource.saveSession(
-                        token = token,
-                        name = name,
-                        username = username,
-                        email = email,
-                        mobile = mobile,
-                        role = role,
-                        userId = userId,
-                        refreshToken = refreshToken
-                    )
-                    _uiState.update { it.copy(isLoading = false, isLoginSuccessful = true, email = email) }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = response.message ?: "Invalid username or password"
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                // Fallback simulation for offline/demo testing
-                if (usernameTrimmed.isNotBlank() && password.isNotBlank()) {
-                    localDataSource.saveSession(
-                        token = "mock_token",
-                        name = usernameTrimmed,
-                        username = usernameTrimmed,
-                        email = usernameTrimmed,
-                        mobile = "",
-                        role = "USER",
-                        userId = "1",
-                        refreshToken = "mock_refresh_token"
-                    )
-                    _uiState.update {
-                        it.copy(isLoading = false, isLoginSuccessful = true, email = usernameTrimmed)
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = e.message ?: "An unexpected error occurred"
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     private fun fetchSchoolDetails(schoolId: String) {
         viewModelScope.launch {
             _uiUpdateState.update { it.copy(isLoading = true, generalError = null) }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getSchoolById(schoolId, token)
-                if (response.statusCode == 200 && response.data != null) {
-                    val data = response.data
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getSchoolById(schoolId, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200 && response.data != null) {
+                        val data = response.data
+                        _uiUpdateState.update {
+                            it.copy(
+                                isLoading = false,
+                                schoolName = data.name ?: "",
+                                usdiseCode = data.udisecode ?: "",
+                                selectedSchoolCategoryId = data.schoolcategoryid ?: "",
+                                selectedSchoolTypeId = data.schooltypeid ?: "",
+                                selectedStateId = data.stateid ?: "",
+                                selectedDistrictId = data.districtid ?: "",
+                                selectedBlockId = data.blockid ?: "",
+                                villageName = data.village ?: "",
+                                clusterName = data.cluster ?: "",
+                                selectedLocationId = data.locationid ?: "",
+                                selectedStateManagementId = data.statemanagementid ?: "",
+                                selectedNationalManagementId = data.nationalmanagementid ?: "",
+                                selectedSchoolStatusId = data.schoolstatusid ?: "",
+                                selectedRegionId = data.regionid ?: "",
+                                isPmShriName = data.ispmshri?.toString() ?: "false",
+                                stateName = data.statename ?: "",
+                                districtName = data.districtname ?: "",
+                                blockName = data.blockname ?: ""
+                            )
+                        }
+                        // Trigger loading dependent lists
+                        loadSchoolCategories(isUpdate = true)
+                        loadSchoolTypes(force = true, isUpdate = true)
+                        loadStates(force = true, isUpdate = true)
+                        loadDistricts(isUpdate = true)
+                        loadBlocks(isUpdate = true)
+                        loadLocations(force = true, isUpdate = true)
+                        loadStateManagement(force = true, isUpdate = true)
+                        loadNationalManagement(force = true, isUpdate = true)
+                        loadSchoolStatus(force = true, isUpdate = true)
+                        loadRegions(force = true, isUpdate = true)
+                    } else {
+                        _uiUpdateState.update {
+                            it.copy(
+                                isLoading = false,
+                                generalError = response.message ?: "Failed to fetch school details"
+                            )
+                        }
+                    }
+                }
+                is NetworkResult.Error -> {
                     _uiUpdateState.update {
                         it.copy(
                             isLoading = false,
-                            schoolName = data.name ?: "",
-                            usdiseCode = data.udisecode ?: "",
-                            selectedSchoolCategoryId = data.schoolcategoryid ?: "",
-                            selectedSchoolTypeId = data.schooltypeid ?: "",
-                            selectedStateId = data.stateid ?: "",
-                            selectedDistrictId = data.districtid ?: "",
-                            selectedBlockId = data.blockid ?: "",
-                            villageName = data.village ?: "",
-                            clusterName = data.cluster ?: "",
-                            selectedLocationId = data.locationid ?: "",
-                            selectedStateManagementId = data.statemanagementid ?: "",
-                            selectedNationalManagementId = data.nationalmanagementid ?: "",
-                            selectedSchoolStatusId = data.schoolstatusid ?: "",
-                            selectedRegionId = data.regionid ?: "",
-                            isPmShriName = data.ispmshri?.toString() ?: "false",
-                            stateName = data.statename ?: "",
-                            districtName = data.districtname ?: "",
-                            blockName = data.blockname ?: ""
-                        )
-                    }
-                    // Trigger loading dependent lists
-                    loadSchoolCategories(isUpdate = true)
-                    loadSchoolTypes(force = true, isUpdate = true)
-                    loadStates(force = true, isUpdate = true)
-                    loadDistricts(isUpdate = true)
-                    loadBlocks(isUpdate = true)
-                    loadLocations(force = true, isUpdate = true)
-                    loadStateManagement(force = true, isUpdate = true)
-                    loadNationalManagement(force = true, isUpdate = true)
-                    loadSchoolStatus(force = true, isUpdate = true)
-                    loadRegions(force = true, isUpdate = true)
-                } else {
-                    _uiUpdateState.update {
-                        it.copy(
-                            isLoading = false,
-                            generalError = response.message ?: "Failed to fetch school details"
+                            generalError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                _uiUpdateState.update {
-                    it.copy(
-                        isLoading = false,
-                        generalError = e.message ?: "An unexpected error occurred"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1044,39 +1046,46 @@ class LoginViewModel : ViewModel() {
                     schoolCategoriesError = null
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getSchoolCategoryMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedSchoolCategoryId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedSchoolCategoryId }?.name ?: state.schoolCategoryName
-                        } else {
-                            state.schoolCategoryName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getSchoolCategoryMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedSchoolCategoryId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedSchoolCategoryId }?.name ?: state.schoolCategoryName
+                            } else {
+                                state.schoolCategoryName
+                            }
+                            state.copy(
+                                isSchoolCategoriesLoading = false,
+                                schoolCategoryOptions = response.data,
+                                schoolCategoryName = selectedName,
+                                schoolCategoriesError = null
+                            )
                         }
-                        state.copy(
-                            isSchoolCategoriesLoading = false,
-                            schoolCategoryOptions = response.data,
-                            schoolCategoryName = selectedName,
-                            schoolCategoriesError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isSchoolCategoriesLoading = false,
+                                schoolCategoriesError = response.message
+                                    ?: "Unable to load school categories"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isSchoolCategoriesLoading = false,
-                            schoolCategoriesError = response.message
-                                ?: "Unable to load school categories"
+                            schoolCategoriesError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isSchoolCategoriesLoading = false,
-                        schoolCategoriesError = e.message ?: "Unable to load school categories"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1097,38 +1106,45 @@ class LoginViewModel : ViewModel() {
                     schoolTypeOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getSchoolTypeMasters(token)
-                if (response.statusCode == 200 || response.data.isNotEmpty()) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedSchoolTypeId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedSchoolTypeId }?.name ?: state.schoolTypeName
-                        } else {
-                            state.schoolTypeName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getSchoolTypeMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200 || response.data.isNotEmpty()) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedSchoolTypeId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedSchoolTypeId }?.name ?: state.schoolTypeName
+                            } else {
+                                state.schoolTypeName
+                            }
+                            state.copy(
+                                isSchoolTypesLoading = false,
+                                schoolTypeOptions = response.data,
+                                schoolTypeName = selectedName,
+                                schoolTypesError = null
+                            )
                         }
-                        state.copy(
-                            isSchoolTypesLoading = false,
-                            schoolTypeOptions = response.data,
-                            schoolTypeName = selectedName,
-                            schoolTypesError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isSchoolTypesLoading = false,
+                                schoolTypesError = response.message ?: "Unable to load school types"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isSchoolTypesLoading = false,
-                            schoolTypesError = response.message ?: "Unable to load school types"
+                            schoolTypesError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isSchoolTypesLoading = false,
-                        schoolTypesError = e.message ?: "Unable to load school types"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1149,38 +1165,45 @@ class LoginViewModel : ViewModel() {
                     stateOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getStateMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedStateId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedStateId }?.name ?: state.stateName
-                        } else {
-                            state.stateName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getStateMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedStateId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedStateId }?.name ?: state.stateName
+                            } else {
+                                state.stateName
+                            }
+                            state.copy(
+                                isStatesLoading = false,
+                                stateOptions = response.data,
+                                stateName = selectedName,
+                                statesError = null
+                            )
                         }
-                        state.copy(
-                            isStatesLoading = false,
-                            stateOptions = response.data,
-                            stateName = selectedName,
-                            statesError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isStatesLoading = false,
+                                statesError = response.message ?: "Unable to load states"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isStatesLoading = false,
-                            statesError = response.message ?: "Unable to load states"
+                            statesError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isStatesLoading = false,
-                        statesError = e.message ?: "Unable to load states"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1198,38 +1221,45 @@ class LoginViewModel : ViewModel() {
                     districtOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getDistrictMasters(idToLoad, token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedDistrictId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedDistrictId }?.name ?: state.districtName
-                        } else {
-                            state.districtName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getDistrictMasters(idToLoad, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedDistrictId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedDistrictId }?.name ?: state.districtName
+                            } else {
+                                state.districtName
+                            }
+                            state.copy(
+                                isDistrictsLoading = false,
+                                districtOptions = response.data,
+                                districtName = selectedName,
+                                districtsError = null
+                            )
                         }
-                        state.copy(
-                            isDistrictsLoading = false,
-                            districtOptions = response.data,
-                            districtName = selectedName,
-                            districtsError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isDistrictsLoading = false,
+                                districtsError = response.message ?: "Unable to load districts"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isDistrictsLoading = false,
-                            districtsError = response.message ?: "Unable to load districts"
+                            districtsError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isDistrictsLoading = false,
-                        districtsError = e.message ?: "Unable to load districts"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1247,38 +1277,45 @@ class LoginViewModel : ViewModel() {
                     blockOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getBlockMasters(idToLoad, token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedBlockId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedBlockId }?.name ?: state.blockName
-                        } else {
-                            state.blockName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getBlockMasters(idToLoad, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedBlockId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedBlockId }?.name ?: state.blockName
+                            } else {
+                                state.blockName
+                            }
+                            state.copy(
+                                isBlocksLoading = false,
+                                blockOptions = response.data,
+                                blockName = selectedName,
+                                blocksError = null
+                            )
                         }
-                        state.copy(
-                            isBlocksLoading = false,
-                            blockOptions = response.data,
-                            blockName = selectedName,
-                            blocksError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isBlocksLoading = false,
+                                blocksError = response.message ?: "Unable to load blocks"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isBlocksLoading = false,
-                            blocksError = response.message ?: "Unable to load blocks"
+                            blocksError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isBlocksLoading = false,
-                        blocksError = e.message ?: "Unable to load blocks"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1298,38 +1335,45 @@ class LoginViewModel : ViewModel() {
                     locationOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getLocationMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedLocationId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedLocationId }?.name ?: state.locationName
-                        } else {
-                            state.locationName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getLocationMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedLocationId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedLocationId }?.name ?: state.locationName
+                            } else {
+                                state.locationName
+                            }
+                            state.copy(
+                                isLocationsLoading = false,
+                                locationOptions = response.data,
+                                locationName = selectedName,
+                                locationsError = null
+                            )
                         }
-                        state.copy(
-                            isLocationsLoading = false,
-                            locationOptions = response.data,
-                            locationName = selectedName,
-                            locationsError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isLocationsLoading = false,
+                                locationsError = response.message ?: "Unable to load locations"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isLocationsLoading = false,
-                            locationsError = response.message ?: "Unable to load locations"
+                            locationsError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isLocationsLoading = false,
-                        locationsError = e.message ?: "Unable to load locations"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1349,39 +1393,46 @@ class LoginViewModel : ViewModel() {
                     stateManagementOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getStateManagementMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedStateManagementId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedStateManagementId }?.name ?: state.stateManagementName
-                        } else {
-                            state.stateManagementName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getStateManagementMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedStateManagementId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedStateManagementId }?.name ?: state.stateManagementName
+                            } else {
+                                state.stateManagementName
+                            }
+                            state.copy(
+                                isStateManagementLoading = false,
+                                stateManagementOptions = response.data,
+                                stateManagementName = selectedName,
+                                stateManagementApiError = null
+                            )
                         }
-                        state.copy(
-                            isStateManagementLoading = false,
-                            stateManagementOptions = response.data,
-                            stateManagementName = selectedName,
-                            stateManagementApiError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isStateManagementLoading = false,
+                                stateManagementApiError = response.message
+                                    ?: "Unable to load state management"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isStateManagementLoading = false,
-                            stateManagementApiError = response.message
-                                ?: "Unable to load state management"
+                            stateManagementApiError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isStateManagementLoading = false,
-                        stateManagementApiError = e.message ?: "Unable to load state management"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1401,40 +1452,46 @@ class LoginViewModel : ViewModel() {
                     nationalManagementOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getNationalManagementMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedNationalManagementId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedNationalManagementId }?.name ?: state.nationalManagementName
-                        } else {
-                            state.nationalManagementName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getNationalManagementMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedNationalManagementId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedNationalManagementId }?.name ?: state.nationalManagementName
+                            } else {
+                                state.nationalManagementName
+                            }
+                            state.copy(
+                                isNationalManagementLoading = false,
+                                nationalManagementOptions = response.data,
+                                nationalManagementName = selectedName,
+                                nationalManagementApiError = null
+                            )
                         }
-                        state.copy(
-                            isNationalManagementLoading = false,
-                            nationalManagementOptions = response.data,
-                            nationalManagementName = selectedName,
-                            nationalManagementApiError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isNationalManagementLoading = false,
+                                nationalManagementApiError = response.message
+                                    ?: "Unable to load national management"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isNationalManagementLoading = false,
-                            nationalManagementApiError = response.message
-                                ?: "Unable to load national management"
+                            nationalManagementApiError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isNationalManagementLoading = false,
-                        nationalManagementApiError = e.message
-                            ?: "Unable to load national management"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1454,39 +1511,46 @@ class LoginViewModel : ViewModel() {
                     schoolStatusOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getSchoolStatusMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedSchoolStatusId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedSchoolStatusId }?.name ?: state.schoolStatusName
-                        } else {
-                            state.schoolStatusName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getSchoolStatusMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedSchoolStatusId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedSchoolStatusId }?.name ?: state.schoolStatusName
+                            } else {
+                                state.schoolStatusName
+                            }
+                            state.copy(
+                                isSchoolStatusLoading = false,
+                                schoolStatusOptions = response.data,
+                                schoolStatusName = selectedName,
+                                schoolStatusApiError = null
+                            )
                         }
-                        state.copy(
-                            isSchoolStatusLoading = false,
-                            schoolStatusOptions = response.data,
-                            schoolStatusName = selectedName,
-                            schoolStatusApiError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isSchoolStatusLoading = false,
+                                schoolStatusApiError = response.message
+                                    ?: "Unable to load school status"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isSchoolStatusLoading = false,
-                            schoolStatusApiError = response.message
-                                ?: "Unable to load school status"
+                            schoolStatusApiError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isSchoolStatusLoading = false,
-                        schoolStatusApiError = e.message ?: "Unable to load school status"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1506,38 +1570,45 @@ class LoginViewModel : ViewModel() {
                     regionOptions = emptyList()
                 )
             }
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getRegionMasters(token)
-                if (response.statusCode == 200) {
-                    stateFlow.update { state ->
-                        val selectedName = if (state.selectedRegionId.isNotBlank()) {
-                            response.data.find { it.id == state.selectedRegionId }?.name ?: state.regionName
-                        } else {
-                            state.regionName
+            
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getRegionMasters(token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        stateFlow.update { state ->
+                            val selectedName = if (state.selectedRegionId.isNotBlank()) {
+                                response.data.find { it.id == state.selectedRegionId }?.name ?: state.regionName
+                            } else {
+                                state.regionName
+                            }
+                            state.copy(
+                                isRegionsLoading = false,
+                                regionOptions = response.data,
+                                regionName = selectedName,
+                                regionsError = null
+                            )
                         }
-                        state.copy(
-                            isRegionsLoading = false,
-                            regionOptions = response.data,
-                            regionName = selectedName,
-                            regionsError = null
-                        )
+                    } else {
+                        stateFlow.update {
+                            it.copy(
+                                isRegionsLoading = false,
+                                regionsError = response.message ?: "Unable to load regions"
+                            )
+                        }
                     }
-                } else {
+                }
+                is NetworkResult.Error -> {
                     stateFlow.update {
                         it.copy(
                             isRegionsLoading = false,
-                            regionsError = response.message ?: "Unable to load regions"
+                            regionsError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                stateFlow.update {
-                    it.copy(
-                        isRegionsLoading = false,
-                        regionsError = e.message ?: "Unable to load regions"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1586,50 +1657,56 @@ class LoginViewModel : ViewModel() {
                     isCreateSuccessful = false
                 )
             }
-            try {
-                val formattedDate = getCurrentDateTime()
+            
+            val formattedDate = getCurrentDateTime()
 
-                val request = CreateSchoolRequest(
-                    name = currentState.schoolName.trim(),
-                    udisecode = currentState.usdiseCode.trim(),
-                    schoolcategoryid = currentState.selectedSchoolCategoryId,
-                    schooltypeid = currentState.selectedSchoolTypeId,
-                    stateid = currentState.selectedStateId,
-                    districtid = currentState.selectedDistrictId,
-                    blockid = currentState.selectedBlockId,
-                    village = currentState.villageName.trim(),
-                    cluster = currentState.clusterName.trim(),
-                    locationid = currentState.selectedLocationId,
-                    statemanagementid = currentState.selectedStateManagementId,
-                    nationalmanagementid = currentState.selectedNationalManagementId,
-                    schoolstatusid = currentState.selectedSchoolStatusId,
-                    status = 1,
-                    createdby = "1",
-                    createddate = formattedDate,
-                    regionid = currentState.selectedRegionId,
-                    ispmshri = currentState.isPmShriName.toBoolean()
-                )
+            val request = CreateSchoolRequest(
+                name = currentState.schoolName.trim(),
+                udisecode = currentState.usdiseCode.trim(),
+                schoolcategoryid = currentState.selectedSchoolCategoryId,
+                schooltypeid = currentState.selectedSchoolTypeId,
+                stateid = currentState.selectedStateId,
+                districtid = currentState.selectedDistrictId,
+                blockid = currentState.selectedBlockId,
+                village = currentState.villageName.trim(),
+                cluster = currentState.clusterName.trim(),
+                locationid = currentState.selectedLocationId,
+                statemanagementid = currentState.selectedStateManagementId,
+                nationalmanagementid = currentState.selectedNationalManagementId,
+                schoolstatusid = currentState.selectedSchoolStatusId,
+                status = 1,
+                createdby = "1",
+                createddate = formattedDate,
+                regionid = currentState.selectedRegionId,
+                ispmshri = currentState.isPmShriName.toBoolean()
+            )
 
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.createSchool(request, token)
-
-                if (response.statusCode == 201 || response.statusCode == 200) {
-                    _uiCreateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
-                } else {
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.createSchool(request, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 201 || response.statusCode == 200) {
+                        _uiCreateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
+                    } else {
+                        _uiCreateState.update {
+                            it.copy(
+                                isLoading = false,
+                                generalError = response.message ?: "Failed to create school"
+                            )
+                        }
+                    }
+                }
+                is NetworkResult.Error -> {
                     _uiCreateState.update {
                         it.copy(
                             isLoading = false,
-                            generalError = response.message ?: "Failed to create school"
+                            generalError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                _uiCreateState.update {
-                    it.copy(
-                        isLoading = false,
-                        generalError = e.message ?: "An unexpected error occurred"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1678,50 +1755,56 @@ class LoginViewModel : ViewModel() {
                     isCreateSuccessful = false
                 )
             }
-            try {
-                val formattedDate = getCurrentDateTime()
+            
+            val formattedDate = getCurrentDateTime()
 
-                val request = CreateSchoolRequest(
-                    name = currentState.schoolName.trim(),
-                    udisecode = currentState.usdiseCode.trim(),
-                    schoolcategoryid = currentState.selectedSchoolCategoryId,
-                    schooltypeid = currentState.selectedSchoolTypeId,
-                    stateid = currentState.selectedStateId,
-                    districtid = currentState.selectedDistrictId,
-                    blockid = currentState.selectedBlockId,
-                    village = currentState.villageName.trim(),
-                    cluster = currentState.clusterName.trim(),
-                    locationid = currentState.selectedLocationId,
-                    statemanagementid = currentState.selectedStateManagementId,
-                    nationalmanagementid = currentState.selectedNationalManagementId,
-                    schoolstatusid = currentState.selectedSchoolStatusId,
-                    status = 1,
-                    createdby = "1",
-                    createddate = formattedDate,
-                    regionid = currentState.selectedRegionId,
-                    ispmshri = currentState.isPmShriName.toBoolean()
-                )
+            val request = CreateSchoolRequest(
+                name = currentState.schoolName.trim(),
+                udisecode = currentState.usdiseCode.trim(),
+                schoolcategoryid = currentState.selectedSchoolCategoryId,
+                schooltypeid = currentState.selectedSchoolTypeId,
+                stateid = currentState.selectedStateId,
+                districtid = currentState.selectedDistrictId,
+                blockid = currentState.selectedBlockId,
+                village = currentState.villageName.trim(),
+                cluster = currentState.clusterName.trim(),
+                locationid = currentState.selectedLocationId,
+                statemanagementid = currentState.selectedStateManagementId,
+                nationalmanagementid = currentState.selectedNationalManagementId,
+                schoolstatusid = currentState.selectedSchoolStatusId,
+                status = 1,
+                createdby = "1",
+                createddate = formattedDate,
+                regionid = currentState.selectedRegionId,
+                ispmshri = currentState.isPmShriName.toBoolean()
+            )
 
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.updateSchool(request, schoolId, token)
-
-                if (response.statusCode == 201 || response.statusCode == 200) {
-                    _uiUpdateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
-                } else {
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.updateSchool(request, schoolId, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 201 || response.statusCode == 200) {
+                        _uiUpdateState.update { it.copy(isLoading = false, isCreateSuccessful = true) }
+                    } else {
+                        _uiUpdateState.update {
+                            it.copy(
+                                isLoading = false,
+                                generalError = response.message ?: "Failed to update school"
+                            )
+                        }
+                    }
+                }
+                is NetworkResult.Error -> {
                     _uiUpdateState.update {
                         it.copy(
                             isLoading = false,
-                            generalError = response.message ?: "Failed to update school"
+                            generalError = result.error.toUserFriendlyMessage()
                         )
                     }
                 }
-            } catch (e: Exception) {
-                _uiUpdateState.update {
-                    it.copy(
-                        isLoading = false,
-                        generalError = e.message ?: "An unexpected error occurred"
-                    )
-                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1732,28 +1815,34 @@ class LoginViewModel : ViewModel() {
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getSchoolByUdiseCode(udiseCode, token)
-                if (response.status == 1 || response.errorCode == "200") {
-                    val list = response.response.orEmpty().mapIndexed { index, item ->
-                        com.schoolmaster.dashboard.presentation.SchoolItem(
-                            id = item.schoolId?.toString() ?: "",
-                            serialNumber = (index + 1).toString().padStart(2, '0'),
-                            name = item.schoolName ?: "",
-                            udiseCode = item.udiseCode ?: "",
-                            schoolId = item.schoolId?.toString() ?: "",
-                            state = item.stateName ?: "",
-                            district = item.districtName ?: "",
-                            block = item.blockName ?: ""
-                        )
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getSchoolByUdiseCode(udiseCode, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.status == 1 || response.errorCode == "200") {
+                        val list = response.response.orEmpty().mapIndexed { index, item ->
+                            com.schoolmaster.dashboard.presentation.SchoolItem(
+                                id = item.schoolId?.toString() ?: "",
+                                serialNumber = (index + 1).toString().padStart(2, '0'),
+                                name = item.schoolName ?: "",
+                                udiseCode = item.udiseCode ?: "",
+                                schoolId = item.schoolId?.toString() ?: "",
+                                state = item.stateName ?: "",
+                                district = item.districtName ?: "",
+                                block = item.blockName ?: ""
+                            )
+                        }
+                        onSuccess(list)
+                    } else {
+                        onError(response.message ?: "School not found")
                     }
-                    onSuccess(list)
-                } else {
-                    onError(response.message ?: "School not found")
                 }
-            } catch (e: Exception) {
-                onError(e.message ?: "Failed to search school by UDISE code")
+                is NetworkResult.Error -> {
+                    onError(result.error.toUserFriendlyMessage())
+                }
+                NetworkResult.Loading -> {}
             }
         }
     }
@@ -1764,31 +1853,37 @@ class LoginViewModel : ViewModel() {
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
-            try {
-                val token = localDataSource.getToken() ?: ""
-                val response = authApiService.getSchoolById(schoolId, token)
-                if (response.statusCode == 200) {
-                    val data = response.data
-                    if (data != null) {
-                        val item = com.schoolmaster.dashboard.presentation.SchoolItem(
-                            id = data.id ?: "",
-                            serialNumber = "01",
-                            name = data.name ?: "",
-                            udiseCode = data.udisecode ?: "",
-                            schoolId = data.id ?: "",
-                            state = data.statename ?: "",
-                            district = data.districtname ?: "",
-                            block = data.blockname ?: ""
-                        )
-                        onSuccess(listOf(item))
+            val token = localDataSource.getToken() ?: ""
+            val result = safeApiCall { authApiService.getSchoolById(schoolId, token) }
+            
+            when (result) {
+                is NetworkResult.Success -> {
+                    val response = result.data
+                    if (response.statusCode == 200) {
+                        val data = response.data
+                        if (data != null) {
+                            val item = com.schoolmaster.dashboard.presentation.SchoolItem(
+                                id = data.id ?: "",
+                                serialNumber = "01",
+                                name = data.name ?: "",
+                                udiseCode = data.udisecode ?: "",
+                                schoolId = data.id ?: "",
+                                state = data.statename ?: "",
+                                district = data.districtname ?: "",
+                                block = data.blockname ?: ""
+                            )
+                            onSuccess(listOf(item))
+                        } else {
+                            onError("School not found")
+                        }
                     } else {
-                        onError("School not found")
+                        onError(response.message ?: "School not found")
                     }
-                } else {
-                    onError(response.message ?: "School not found")
                 }
-            } catch (e: Exception) {
-                onError(e.message ?: "Failed to search school by ID")
+                is NetworkResult.Error -> {
+                    onError(result.error.toUserFriendlyMessage())
+                }
+                NetworkResult.Loading -> {}
             }
         }
     }

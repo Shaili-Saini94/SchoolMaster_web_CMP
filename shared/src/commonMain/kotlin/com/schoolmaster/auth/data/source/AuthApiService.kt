@@ -22,12 +22,14 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.takeFrom
 import io.ktor.http.appendPathSegments
+
 
 class AuthApiService(private val client: HttpClient) {
 
@@ -228,7 +230,7 @@ class AuthApiService(private val client: HttpClient) {
         request: CreateSchoolRequest,
         schoolId: String,
         stToken: String = ""
-    ): CreateSchoolResponse = client.post {
+    ): CreateSchoolResponse = client.put {
         url {
             takeFrom(SCHOOL_BASE_URL)
             appendPathSegments("school-masters", schoolId)
