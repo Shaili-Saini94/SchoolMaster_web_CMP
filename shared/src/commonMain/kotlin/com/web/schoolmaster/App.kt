@@ -7,13 +7,16 @@ import com.schoolmaster.auth.presentation.LoginScreen
 import com.schoolmaster.auth.presentation.LoginViewModel
 import com.schoolmaster.dashboard.presentation.CreateSchoolScreen
 import com.schoolmaster.dashboard.presentation.DashboardScreen
+import com.schoolmaster.dashboard.presentation.SchoolFilterListScreen
 import com.schoolmaster.dashboard.presentation.UpdateSchoolScreen
 
 // Simple screen routes for app-level navigation.
 private enum class AppScreen {
     Dashboard,
     CreateSchool,
-    UpdateSchool
+    UpdateSchool,
+
+    SchoolFilterList
 }
 
 @Composable
@@ -28,6 +31,7 @@ fun App() {
                 when (loginViewModel.getSavedCurrentScreen()) {
                     "CreateSchool" -> AppScreen.CreateSchool
                     "UpdateSchool" -> AppScreen.UpdateSchool
+                    "SchoolFilterList" -> AppScreen.SchoolFilterList
                     else -> AppScreen.Dashboard
                 }
             )
@@ -39,6 +43,7 @@ fun App() {
                 when (screen) {
                     AppScreen.CreateSchool -> "CreateSchool"
                     AppScreen.UpdateSchool -> "UpdateSchool"
+                    AppScreen.SchoolFilterList -> "SchoolFilterList"
                     else -> "Dashboard"
                 }
             )
@@ -57,6 +62,10 @@ fun App() {
                 AppScreen.Dashboard -> DashboardScreen(
                     viewModel = loginViewModel,
                     username = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onAllSchool = {
+                        loginViewModel.clearFilteredSchoolState()
+                        navigateTo(AppScreen.SchoolFilterList)
+                    },
                     onAddSchool = {
                         loginViewModel.clearCreateSchoolState()
                         navigateTo(AppScreen.CreateSchool)
@@ -99,6 +108,25 @@ fun App() {
                     },
                     onUpdateSuccessfully = {
                         navigateTo(AppScreen.Dashboard)
+                    }
+                )
+
+                AppScreen.SchoolFilterList -> SchoolFilterListScreen(
+                    viewModel = loginViewModel,
+                    userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
+                    onUpdateSchool = { schoolId ->
+                        loginViewModel.clearUpdateSchoolState()
+                        loginViewModel.setSelectedSchoolId(schoolId)
+                        navigateTo(AppScreen.UpdateSchool)
+                    },
+                    onLogout = {
+                        loginViewModel.reset()
+                        isLoggedIn = false
+                        navigateTo(AppScreen.Dashboard)
+                    },
+                    onFilterSuccessfully = {
+                        // Handle the success case if needed
                     }
                 )
             }

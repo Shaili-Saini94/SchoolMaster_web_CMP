@@ -11,6 +11,17 @@ import com.schoolmaster.auth.data.model.SchoolTypeMaster
 import com.schoolmaster.auth.data.model.StateManagementMaster
 import com.schoolmaster.auth.data.model.StateMaster
 
+data class SchoolItem(
+    val id: String,
+    val serialNumber: String,
+    val name: String,
+    val udiseCode: String,
+    val schoolId: String,
+    val state: String,
+    val district: String,
+    val block: String
+)
+
 data class LoginUiState(
     val username: String = "",
     val email: String = "",
@@ -98,6 +109,33 @@ data class CreateSchoolUiState(
     val isLoading: Boolean = false,
     val generalError: String? = null,
     val isCreateSuccessful: Boolean = false
+)
+
+data class FilterSchoolUiState(
+    val stateName: String = "",
+    val stateNameError: String? = null,
+    val selectedStateId: String = "",
+    val stateOptions: List<StateMaster> = emptyList(),
+    val isStatesLoading: Boolean = false,
+    val statesError: String? = null,
+    val districtName: String = "",
+    val districtNameError: String? = null,
+    val selectedDistrictId: String = "",
+    val districtOptions: List<DistrictMaster> = emptyList(),
+    val isDistrictsLoading: Boolean = false,
+    val districtsError: String? = null,
+    val blockName: String = "",
+    val blockNameError: String? = null,
+    val selectedBlockId: String = "",
+    val blockOptions: List<BlockMaster> = emptyList(),
+    val isBlocksLoading: Boolean = false,
+    val blocksError: String? = null,
+    val schoolName: String = "",
+    val schoolNameError: String? = null,
+    val isLoading: Boolean = false,
+    val generalError: String? = null,
+    val onFilterSuccessful: Boolean = false,
+    val filteredSchools: List<SchoolItem> = emptyList()
 )
 
 sealed interface LoginUiEvent {
@@ -188,4 +226,20 @@ sealed interface UpdateSchoolUiEvent {
     data class IsPmShriChanged(val isPmShri: String) : UpdateSchoolUiEvent
     object UpdateSchoolDetails : UpdateSchoolUiEvent
     object ClearError : UpdateSchoolUiEvent
+}
+
+sealed interface FilterSchoolUiEvent {
+    data class StateChanged(val state: String) : FilterSchoolUiEvent
+    data class StateSelected(val id: String, val name: String) : FilterSchoolUiEvent
+    object LoadStates : FilterSchoolUiEvent
+    data class DistrictChanged(val district: String) : FilterSchoolUiEvent
+    data class DistrictSelected(val id: String, val name: String) : FilterSchoolUiEvent
+    object LoadDistricts : FilterSchoolUiEvent
+    data class BlockChanged(val block: String) : FilterSchoolUiEvent
+    data class BlockSelected(val id: String, val name: String) : FilterSchoolUiEvent
+    object LoadBlocks : FilterSchoolUiEvent
+    object FilterSchoolDetails : FilterSchoolUiEvent
+
+    data class SchoolNameChanged(val name: String) : FilterSchoolUiEvent
+    object ClearError : FilterSchoolUiEvent
 }

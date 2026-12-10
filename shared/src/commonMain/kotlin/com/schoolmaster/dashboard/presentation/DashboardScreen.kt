@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ data class SchoolItem(
 fun DashboardScreen(
     viewModel: LoginViewModel,
     username: String = "Admin",
+    onAllSchool: () -> Unit,
     onAddSchool: () -> Unit,
     onUpdateSchool: (String) -> Unit,
     onLogout: () -> Unit
@@ -145,6 +147,26 @@ fun DashboardScreen(
                             }
                         }
 
+                        Button(
+                            onClick = onAllSchool,
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBBF24)),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ListIcon(tint = Color(0xFF0B112B))
+                                Text(
+                                    text = "All School",
+                                    color = Color(0xFF0B112B),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
                         OutlinedButton(
                             onClick = onLogout,
                             shape = RoundedCornerShape(8.dp),
@@ -183,7 +205,10 @@ fun DashboardScreen(
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF131C38)),
-                        border = BorderStroke(1.dp, if (isSearchCardHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSearchCardHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .pointerInput(Unit) {
@@ -242,7 +267,9 @@ fun DashboardScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(
-                                                if (isUdiseFocused) Color(0xFF17203F) else Color(0xFF0F172A),
+                                                if (isUdiseFocused) Color(0xFF17203F) else Color(
+                                                    0xFF0F172A
+                                                ),
                                                 RoundedCornerShape(8.dp)
                                             )
                                             .border(
@@ -259,8 +286,11 @@ fun DashboardScreen(
                                                     while (true) {
                                                         val event = awaitPointerEvent()
                                                         when (event.type) {
-                                                            PointerEventType.Enter -> isUdiseHovered = true
-                                                            PointerEventType.Exit -> isUdiseHovered = false
+                                                            PointerEventType.Enter -> isUdiseHovered =
+                                                                true
+
+                                                            PointerEventType.Exit -> isUdiseHovered =
+                                                                false
                                                         }
                                                     }
                                                 }
@@ -270,7 +300,11 @@ fun DashboardScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        HashIcon(tint = if (isUdiseFocused) Color(0xFFFBBF24) else Color(0xFF94A3B8))
+                                        HashIcon(
+                                            tint = if (isUdiseFocused) Color(0xFFFBBF24) else Color(
+                                                0xFF94A3B8
+                                            )
+                                        )
                                         OutlinedTextField(
                                             value = udiseQuery,
                                             onValueChange = {
@@ -285,14 +319,20 @@ fun DashboardScreen(
                                                     }
                                                 }
                                             },
-                                            placeholder = { Text("Enter UDISE code here", color = Color(0xFF475569)) },
+                                            placeholder = {
+                                                Text(
+                                                    "Enter UDISE code here",
+                                                    color = Color(0xFF475569)
+                                                )
+                                            },
                                             singleLine = true,
                                             colors = OutlinedTextFieldDefaults.colors(
                                                 focusedBorderColor = Color.Transparent,
                                                 unfocusedBorderColor = Color.Transparent,
                                                 disabledBorderColor = Color.Transparent,
                                                 focusedTextColor = Color.White,
-                                                unfocusedTextColor = Color.White
+                                                unfocusedTextColor = Color.White,
+                                                cursorColor = Color.White
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
@@ -324,19 +364,26 @@ fun DashboardScreen(
                                                 disabledContainerColor = Color(0xFF1E293B),
                                                 disabledContentColor = Color(0xFF475569)
                                             ),
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                            contentPadding = PaddingValues(
+                                                horizontal = 16.dp,
+                                                vertical = 8.dp
+                                            )
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 SearchIcon(
-                                                    tint = if (udiseQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    tint = if (udiseQuery.isNotBlank()) Color(
+                                                        0xFF0B112B
+                                                    ) else Color(0xFF475569),
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                                 Text(
                                                     text = "Search",
-                                                    color = if (udiseQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    color = if (udiseQuery.isNotBlank()) Color(
+                                                        0xFF0B112B
+                                                    ) else Color(0xFF475569),
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
@@ -388,14 +435,19 @@ fun DashboardScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(
-                                                if (isSchoolIdFocused) Color(0xFF17203F) else Color(0xFF0F172A),
+                                                if (isSchoolIdFocused) Color(0xFF17203F) else Color(
+                                                    0xFF0F172A
+                                                ),
                                                 RoundedCornerShape(8.dp)
                                             )
                                             .border(
                                                 1.5.dp,
                                                 when {
                                                     isSchoolIdFocused -> Color(0xFFFBBF24)
-                                                    isSchoolIdHovered -> Color(0xFFFBBF24).copy(alpha = 0.7f)
+                                                    isSchoolIdHovered -> Color(0xFFFBBF24).copy(
+                                                        alpha = 0.7f
+                                                    )
+
                                                     else -> Color(0xFF334155)
                                                 },
                                                 RoundedCornerShape(8.dp)
@@ -405,8 +457,11 @@ fun DashboardScreen(
                                                     while (true) {
                                                         val event = awaitPointerEvent()
                                                         when (event.type) {
-                                                            PointerEventType.Enter -> isSchoolIdHovered = true
-                                                            PointerEventType.Exit -> isSchoolIdHovered = false
+                                                            PointerEventType.Enter -> isSchoolIdHovered =
+                                                                true
+
+                                                            PointerEventType.Exit -> isSchoolIdHovered =
+                                                                false
                                                         }
                                                     }
                                                 }
@@ -416,7 +471,11 @@ fun DashboardScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        IdCardIcon(tint = if (isSchoolIdFocused) Color(0xFFFBBF24) else Color(0xFF94A3B8))
+                                        IdCardIcon(
+                                            tint = if (isSchoolIdFocused) Color(0xFFFBBF24) else Color(
+                                                0xFF94A3B8
+                                            )
+                                        )
                                         OutlinedTextField(
                                             value = schoolIdQuery,
                                             onValueChange = {
@@ -431,14 +490,20 @@ fun DashboardScreen(
                                                     }
                                                 }
                                             },
-                                            placeholder = { Text("Enter School id here", color = Color(0xFF475569)) },
+                                            placeholder = {
+                                                Text(
+                                                    "Enter School id here",
+                                                    color = Color(0xFF475569)
+                                                )
+                                            },
                                             singleLine = true,
                                             colors = OutlinedTextFieldDefaults.colors(
                                                 focusedBorderColor = Color.Transparent,
                                                 unfocusedBorderColor = Color.Transparent,
                                                 disabledBorderColor = Color.Transparent,
                                                 focusedTextColor = Color.White,
-                                                unfocusedTextColor = Color.White
+                                                unfocusedTextColor = Color.White,
+                                                cursorColor = Color.White
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
@@ -470,19 +535,26 @@ fun DashboardScreen(
                                                 disabledContainerColor = Color(0xFF1E293B),
                                                 disabledContentColor = Color(0xFF475569)
                                             ),
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                            contentPadding = PaddingValues(
+                                                horizontal = 16.dp,
+                                                vertical = 8.dp
+                                            )
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 SearchIcon(
-                                                    tint = if (schoolIdQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    tint = if (schoolIdQuery.isNotBlank()) Color(
+                                                        0xFF0B112B
+                                                    ) else Color(0xFF475569),
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                                 Text(
                                                     text = "Search",
-                                                    color = if (schoolIdQuery.isNotBlank()) Color(0xFF0B112B) else Color(0xFF475569),
+                                                    color = if (schoolIdQuery.isNotBlank()) Color(
+                                                        0xFF0B112B
+                                                    ) else Color(0xFF475569),
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
@@ -544,7 +616,10 @@ fun DashboardScreen(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isCardHovered) Color(0xFFFFFBEB) else Color.White
                             ),
-                            border = BorderStroke(1.5.dp, if (isCardHovered) Color(0xFFFBBF24) else Color(0xFFE2E8F0)),
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (isCardHovered) Color(0xFFFBBF24) else Color(0xFFE2E8F0)
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .pointerInput(Unit) {
@@ -597,7 +672,10 @@ fun DashboardScreen(
                                             modifier = Modifier.size(48.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
-                                                SchoolIcon(tint = Color(0xFFD97706), modifier = Modifier.size(24.dp))
+                                                SchoolIcon(
+                                                    tint = Color(0xFFD97706),
+                                                    modifier = Modifier.size(24.dp)
+                                                )
                                             }
                                         }
 
@@ -622,7 +700,10 @@ fun DashboardScreen(
                                                         color = Color(0xFF92400E),
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 8.dp,
+                                                            vertical = 4.dp
+                                                        )
                                                     )
                                                 }
                                                 Surface(
@@ -634,7 +715,10 @@ fun DashboardScreen(
                                                         color = Color(0xFF475569),
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Medium,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 8.dp,
+                                                            vertical = 4.dp
+                                                        )
                                                     )
                                                 }
                                             }
@@ -654,15 +738,28 @@ fun DashboardScreen(
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = Color(0xFFEFF6FF),
-                                                    modifier = Modifier.size(32.dp).padding(start = 10.dp)
+                                                    modifier = Modifier.size(32.dp)
+                                                        .padding(start = 10.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        MapIcon(tint = Color(0xFF3B82F6), modifier = Modifier.size(16.dp))
+                                                        MapIcon(
+                                                            tint = Color(0xFF3B82F6),
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
                                                     }
                                                 }
                                                 Column {
-                                                    Text(text = "State", color = Color(0xFF64748B), fontSize = 11.sp)
-                                                    Text(text = school.state, color = Color(0xFF0F172A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                    Text(
+                                                        text = "State",
+                                                        color = Color(0xFF64748B),
+                                                        fontSize = 11.sp
+                                                    )
+                                                    Text(
+                                                        text = school.state,
+                                                        color = Color(0xFF0F172A),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
                                                 }
                                             }
 
@@ -675,15 +772,28 @@ fun DashboardScreen(
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = Color(0xFFECFDF5),
-                                                    modifier = Modifier.size(32.dp).padding(start = 10.dp)
+                                                    modifier = Modifier.size(32.dp)
+                                                        .padding(start = 10.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        LocationPinIcon(tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                                                        LocationPinIcon(
+                                                            tint = Color(0xFF10B981),
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
                                                     }
                                                 }
                                                 Column {
-                                                    Text(text = "District", color = Color(0xFF64748B), fontSize = 11.sp)
-                                                    Text(text = school.district, color = Color(0xFF0F172A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                    Text(
+                                                        text = "District",
+                                                        color = Color(0xFF64748B),
+                                                        fontSize = 11.sp
+                                                    )
+                                                    Text(
+                                                        text = school.district,
+                                                        color = Color(0xFF0F172A),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
                                                 }
                                             }
 
@@ -695,15 +805,28 @@ fun DashboardScreen(
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = Color(0xFFFEF3C7),
-                                                    modifier = Modifier.size(32.dp).padding(start = 10.dp)
+                                                    modifier = Modifier.size(32.dp)
+                                                        .padding(start = 10.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        BuildingIcon(tint = Color(0xFFD97706), modifier = Modifier.size(16.dp))
+                                                        BuildingIcon(
+                                                            tint = Color(0xFFD97706),
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
                                                     }
                                                 }
                                                 Column {
-                                                    Text(text = "Block", color = Color(0xFF64748B), fontSize = 11.sp)
-                                                    Text(text = school.block, color = Color(0xFF0F172A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                    Text(
+                                                        text = "Block",
+                                                        color = Color(0xFF64748B),
+                                                        fontSize = 11.sp
+                                                    )
+                                                    Text(
+                                                        text = school.block,
+                                                        color = Color(0xFF0F172A),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
                                                 }
                                             }
                                         }
@@ -725,9 +848,17 @@ fun DashboardScreen(
                                                 containerColor = Color(0xFFE5F4FF)
                                             ),
                                             border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                            contentPadding = PaddingValues(
+                                                horizontal = 14.dp,
+                                                vertical = 6.dp
+                                            )
                                         ) {
-                                            Text(text = "Edit", color = Color(0xFF475569), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                text = "Edit",
+                                                color = Color(0xFF475569),
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         }
                                     }
                                 }
@@ -741,7 +872,10 @@ fun DashboardScreen(
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF131C38)),
-                            border = BorderStroke(1.dp, if (isDiscoverCardHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isDiscoverCardHovered) Color(0xFFFBBF24) else Color(0xFF1E293B)
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .pointerInput(Unit) {
@@ -749,8 +883,11 @@ fun DashboardScreen(
                                         while (true) {
                                             val event = awaitPointerEvent()
                                             when (event.type) {
-                                                PointerEventType.Enter -> isDiscoverCardHovered = true
-                                                PointerEventType.Exit -> isDiscoverCardHovered = false
+                                                PointerEventType.Enter -> isDiscoverCardHovered =
+                                                    true
+
+                                                PointerEventType.Exit -> isDiscoverCardHovered =
+                                                    false
                                             }
                                         }
                                     }
@@ -878,8 +1015,18 @@ fun StepCard(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = stepNumber, color = Color(0xFFFBBF24), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(text = title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = stepNumber,
+                    color = Color(0xFFFBBF24),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Text(text = subtitle, color = Color(0xFF64748B), fontSize = 12.sp)
             }
         }
@@ -902,10 +1049,19 @@ fun SchoolIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
         val base = Path().apply {
             moveTo(size.width * 0.2f, size.height * 0.45f)
             lineTo(size.width * 0.2f, size.height * 0.7f)
-            quadraticTo(size.width * 0.5f, size.height * 0.85f, size.width * 0.8f, size.height * 0.7f)
+            quadraticTo(
+                size.width * 0.5f,
+                size.height * 0.85f,
+                size.width * 0.8f,
+                size.height * 0.7f
+            )
             lineTo(size.width * 0.8f, size.height * 0.45f)
         }
-        drawPath(path = base, color = tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(
+            path = base,
+            color = tint,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+        )
     }
 }
 
@@ -965,40 +1121,109 @@ fun PlusIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
 @Composable
 fun UserIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier = modifier.size(16.dp)) {
-        drawCircle(color = tint, radius = size.width * 0.25f, center = Offset(size.width * 0.5f, size.height * 0.35f))
+        drawCircle(
+            color = tint,
+            radius = size.width * 0.25f,
+            center = Offset(size.width * 0.5f, size.height * 0.35f)
+        )
         val path = Path().apply {
             moveTo(size.width * 0.1f, size.height * 0.85f)
-            quadraticTo(size.width * 0.5f, size.height * 0.55f, size.width * 0.9f, size.height * 0.85f)
+            quadraticTo(
+                size.width * 0.5f,
+                size.height * 0.55f,
+                size.width * 0.9f,
+                size.height * 0.85f
+            )
         }
-        drawPath(path = path, color = tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+        )
     }
 }
 
 @Composable
 fun HashIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier = modifier.size(18.dp)) {
-        drawLine(color = tint, start = Offset(size.width * 0.3f, size.height * 0.1f), end = Offset(size.width * 0.3f, size.height * 0.9f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(size.width * 0.7f, size.height * 0.1f), end = Offset(size.width * 0.7f, size.height * 0.9f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(size.width * 0.1f, size.height * 0.35f), end = Offset(size.width * 0.9f, size.height * 0.35f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(size.width * 0.1f, size.height * 0.65f), end = Offset(size.width * 0.9f, size.height * 0.65f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.3f, size.height * 0.1f),
+            end = Offset(size.width * 0.3f, size.height * 0.9f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.7f, size.height * 0.1f),
+            end = Offset(size.width * 0.7f, size.height * 0.9f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.1f, size.height * 0.35f),
+            end = Offset(size.width * 0.9f, size.height * 0.35f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.1f, size.height * 0.65f),
+            end = Offset(size.width * 0.9f, size.height * 0.65f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     }
 }
 
 @Composable
 fun IdCardIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier = modifier.size(18.dp)) {
-        drawRect(color = tint, topLeft = Offset(size.width * 0.1f, size.height * 0.2f), size = androidx.compose.ui.geometry.Size(size.width * 0.8f, size.height * 0.6f), style = Stroke(width = 2.dp.toPx()))
-        drawCircle(color = tint, radius = size.width * 0.15f, center = Offset(size.width * 0.35f, size.height * 0.5f))
-        drawLine(color = tint, start = Offset(size.width * 0.55f, size.height * 0.4f), end = Offset(size.width * 0.75f, size.height * 0.4f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(size.width * 0.55f, size.height * 0.6f), end = Offset(size.width * 0.7f, size.height * 0.6f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.1f, size.height * 0.2f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.8f, size.height * 0.6f),
+            style = Stroke(width = 2.dp.toPx())
+        )
+        drawCircle(
+            color = tint,
+            radius = size.width * 0.15f,
+            center = Offset(size.width * 0.35f, size.height * 0.5f)
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.55f, size.height * 0.4f),
+            end = Offset(size.width * 0.75f, size.height * 0.4f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.55f, size.height * 0.6f),
+            end = Offset(size.width * 0.7f, size.height * 0.6f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     }
 }
 
 @Composable
 fun SearchIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier = modifier.size(18.dp)) {
-        drawCircle(color = tint, radius = size.width * 0.32f, center = Offset(size.width * 0.4f, size.height * 0.4f), style = Stroke(width = 2.dp.toPx()))
-        drawLine(color = tint, start = Offset(size.width * 0.62f, size.height * 0.62f), end = Offset(size.width * 0.85f, size.height * 0.85f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(
+            color = tint,
+            radius = size.width * 0.32f,
+            center = Offset(size.width * 0.4f, size.height * 0.4f),
+            style = Stroke(width = 2.dp.toPx())
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.62f, size.height * 0.62f),
+            end = Offset(size.width * 0.85f, size.height * 0.85f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     }
 }
 
@@ -1023,19 +1248,33 @@ fun MapIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
 @Composable
 fun LocationPinIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier = modifier.size(18.dp)) {
-        drawCircle(color = tint, radius = size.width * 0.25f, center = Offset(size.width * 0.5f, size.height * 0.4f), style = Stroke(width = 2.dp.toPx()))
+        drawCircle(
+            color = tint,
+            radius = size.width * 0.25f,
+            center = Offset(size.width * 0.5f, size.height * 0.4f),
+            style = Stroke(width = 2.dp.toPx())
+        )
         val path = Path().apply {
             moveTo(size.width * 0.5f, size.height * 0.65f)
             lineTo(size.width * 0.5f, size.height * 0.85f)
         }
-        drawPath(path = path, color = tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+        )
     }
 }
 
 @Composable
 fun BuildingIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier = modifier.size(18.dp)) {
-        drawRect(color = tint, topLeft = Offset(size.width * 0.25f, size.height * 0.3f), size = androidx.compose.ui.geometry.Size(size.width * 0.5f, size.height * 0.6f), style = Stroke(width = 2.dp.toPx()))
+        drawRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.25f, size.height * 0.3f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.5f, size.height * 0.6f),
+            style = Stroke(width = 2.dp.toPx())
+        )
         val roof = Path().apply {
             moveTo(size.width * 0.15f, size.height * 0.3f)
             lineTo(size.width * 0.5f, size.height * 0.1f)
@@ -1046,4 +1285,32 @@ fun BuildingIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
     }
 }
 
+@Composable
+fun ListIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White
+) {
+    Canvas(modifier = modifier.size(18.dp)) {
 
+        val strokeWidth = 2.dp.toPx()
+
+        // Three horizontal lines
+        for (i in 0..2) {
+            val y = size.height * (0.25f + i * 0.25f)
+
+            drawCircle(
+                color = tint,
+                radius = 1.5.dp.toPx(),
+                center = Offset(size.width * 0.15f, y)
+            )
+
+            drawLine(
+                color = tint,
+                start = Offset(size.width * 0.35f, y),
+                end = Offset(size.width * 0.9f, y),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
