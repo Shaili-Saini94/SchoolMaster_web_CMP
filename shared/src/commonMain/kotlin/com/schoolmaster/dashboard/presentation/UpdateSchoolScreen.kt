@@ -67,7 +67,9 @@ import com.schoolmaster.auth.presentation.UpdateSchoolUiEvent
 fun UpdateSchoolScreen(
     viewModel: LoginViewModel,
     userEmail: String = "admin@example.com",
+    isFromFilterList: Boolean = false,
     onBackDashboard: () -> Unit,
+    onBackSchoolList: () -> Unit,
     onLogout: () -> Unit,
     onUpdateSuccessfully: () -> Unit
 ) {
@@ -208,7 +210,7 @@ fun UpdateSchoolScreen(
                 modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
                 horizontalAlignment = Alignment.Start
             ) {
-                // 1. Title & Back to Dashboard button row
+                // 1. Title & Back button row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -232,7 +234,13 @@ fun UpdateSchoolScreen(
                     }
 
                     Button(
-                        onClick = onBackDashboard,
+                        onClick = {
+                            if (isFromFilterList) {
+                                onBackSchoolList()
+                            } else {
+                                onBackDashboard()
+                            }
+                        },
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF101942), contentColor = Color.White
@@ -246,7 +254,7 @@ fun UpdateSchoolScreen(
                         Spacer(modifier = Modifier.width(8.dp))
 
                         Text(
-                            text = "Back to dashboard",
+                            text = if (isFromFilterList) "Back to school list" else "Back to dashboard",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )

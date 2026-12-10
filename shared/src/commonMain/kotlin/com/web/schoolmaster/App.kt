@@ -15,7 +15,6 @@ private enum class AppScreen {
     Dashboard,
     CreateSchool,
     UpdateSchool,
-
     SchoolFilterList
 }
 
@@ -37,7 +36,10 @@ fun App() {
             )
         }
 
+        var previousScreen by remember { mutableStateOf<AppScreen?>(null) }
+
         fun navigateTo(screen: AppScreen) {
+            previousScreen = currentScreen
             currentScreen = screen
             loginViewModel.saveCurrentScreen(
                 when (screen) {
@@ -100,14 +102,22 @@ fun App() {
                 AppScreen.UpdateSchool -> UpdateSchoolScreen(
                     viewModel = loginViewModel,
                     userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
-                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
+                    isFromFilterList = previousScreen == AppScreen.SchoolFilterList,
+                    onBackDashboard = {
+                        navigateTo(AppScreen.Dashboard)
+                    },
+                    onBackSchoolList = { navigateTo(AppScreen.SchoolFilterList) },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
                         navigateTo(AppScreen.Dashboard)
                     },
                     onUpdateSuccessfully = {
-                        navigateTo(AppScreen.Dashboard)
+                        if (previousScreen == AppScreen.SchoolFilterList) {
+                            navigateTo(AppScreen.SchoolFilterList)
+                        } else {
+                            navigateTo(AppScreen.Dashboard)
+                        }
                     }
                 )
 
