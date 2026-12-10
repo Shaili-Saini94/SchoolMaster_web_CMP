@@ -10,6 +10,7 @@ import com.schoolmaster.auth.data.model.LoginRequest
 import com.schoolmaster.auth.data.model.NationalManagementMasterResponse
 import com.schoolmaster.auth.data.model.RegionMasterResponse
 import com.schoolmaster.auth.data.model.SchoolCategoryMasterResponse
+import com.schoolmaster.auth.data.model.SchoolFilterResponse
 import com.schoolmaster.auth.data.model.SchoolSearchResponse
 import com.schoolmaster.auth.data.model.SchoolStatusMasterResponse
 import com.schoolmaster.auth.data.model.SchoolTypeMasterResponse
@@ -262,4 +263,21 @@ class AuthApiService(private val client: HttpClient) {
         }
         contentType(ContentType.Application.Json)
     }.body<SchoolSearchResponse>()
+
+    suspend fun getSchoolByBlock(
+        blockId: String,
+        stToken: String = ""
+    ): SchoolFilterResponse = client.get {
+        url {
+            takeFrom(SCHOOL_BASE_URL)
+            appendPathSegments("block-masters", blockId, "schools")
+        }
+        headers {
+            append(HttpHeaders.Accept, "application/json")
+            if (stToken.isNotBlank()) {
+                append(HttpHeaders.Authorization, "Bearer $stToken")
+            }
+        }
+        contentType(ContentType.Application.Json)
+    }.body<SchoolFilterResponse>()
 }

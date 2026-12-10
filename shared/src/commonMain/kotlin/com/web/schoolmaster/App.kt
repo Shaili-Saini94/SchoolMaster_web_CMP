@@ -7,13 +7,15 @@ import com.schoolmaster.auth.presentation.LoginScreen
 import com.schoolmaster.auth.presentation.LoginViewModel
 import com.schoolmaster.dashboard.presentation.CreateSchoolScreen
 import com.schoolmaster.dashboard.presentation.DashboardScreen
+import com.schoolmaster.dashboard.presentation.SchoolFilterListScreen
 import com.schoolmaster.dashboard.presentation.UpdateSchoolScreen
 
 // Simple screen routes for app-level navigation.
 private enum class AppScreen {
     Dashboard,
     CreateSchool,
-    UpdateSchool
+    UpdateSchool,
+    SchoolFilterList
 }
 
 @Composable
@@ -28,17 +30,22 @@ fun App() {
                 when (loginViewModel.getSavedCurrentScreen()) {
                     "CreateSchool" -> AppScreen.CreateSchool
                     "UpdateSchool" -> AppScreen.UpdateSchool
+                    "SchoolFilterList" -> AppScreen.SchoolFilterList
                     else -> AppScreen.Dashboard
                 }
             )
         }
 
+        var previousScreen by remember { mutableStateOf<AppScreen?>(null) }
+
         fun navigateTo(screen: AppScreen) {
+            previousScreen = currentScreen
             currentScreen = screen
             loginViewModel.saveCurrentScreen(
                 when (screen) {
                     AppScreen.CreateSchool -> "CreateSchool"
                     AppScreen.UpdateSchool -> "UpdateSchool"
+                    AppScreen.SchoolFilterList -> "SchoolFilterList"
                     else -> "Dashboard"
                 }
             )
@@ -57,6 +64,10 @@ fun App() {
                 AppScreen.Dashboard -> DashboardScreen(
                     viewModel = loginViewModel,
                     username = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onAllSchool = {
+                        loginViewModel.clearFilteredSchoolState()
+                        navigateTo(AppScreen.SchoolFilterList)
+                    },
                     onAddSchool = {
                         loginViewModel.clearCreateSchoolState()
                         navigateTo(AppScreen.CreateSchool)
@@ -91,14 +102,41 @@ fun App() {
                 AppScreen.UpdateSchool -> UpdateSchoolScreen(
                     viewModel = loginViewModel,
                     userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
-                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
+                    isFromFilterList = previousScreen == AppScreen.SchoolFilterList,
+                    onBackDashboard = {
+                        navigateTo(AppScreen.Dashboard)
+                    },
+                    onBackSchoolList = { navigateTo(AppScreen.SchoolFilterList) },
                     onLogout = {
                         loginViewModel.reset()
                         isLoggedIn = false
                         navigateTo(AppScreen.Dashboard)
                     },
                     onUpdateSuccessfully = {
+                        if (previousScreen == AppScreen.SchoolFilterList) {
+                            navigateTo(AppScreen.SchoolFilterList)
+                        } else {
+                            navigateTo(AppScreen.Dashboard)
+                        }
+                    }
+                )
+
+                AppScreen.SchoolFilterList -> SchoolFilterListScreen(
+                    viewModel = loginViewModel,
+                    userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
+                    onUpdateSchool = { schoolId ->
+                        loginViewModel.clearUpdateSchoolState()
+                        loginViewModel.setSelectedSchoolId(schoolId)
+                        navigateTo(AppScreen.UpdateSchool)
+                    },
+                    onLogout = {
+                        loginViewModel.reset()
+                        isLoggedIn = false
                         navigateTo(AppScreen.Dashboard)
+                    },
+                    onFilterSuccessfully = {
+                        // Handle the success case if needed
                     }
                 )
             }
