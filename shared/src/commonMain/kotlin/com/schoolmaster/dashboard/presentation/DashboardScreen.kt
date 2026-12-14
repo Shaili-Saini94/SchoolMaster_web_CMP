@@ -27,13 +27,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.schoolmaster.auth.presentation.LoginViewModel
+import com.web.schoolmaster.shared.ic_school
 import com.web.schoolmaster.theme.PrimaryColor
 import com.web.schoolmaster.theme.PrimaryContainerColor
 
@@ -54,6 +57,7 @@ fun DashboardScreen(
     username: String = "Admin",
     onAllSchool: () -> Unit,
     onAddSchool: () -> Unit,
+    onCreateBulkSchool: () -> Unit,
     onUpdateSchool: (String) -> Unit,
     onLogout: () -> Unit
 ) {
@@ -64,6 +68,8 @@ fun DashboardScreen(
 
     val schoolList = remember { mutableStateListOf<SchoolItem>() }
 
+    var showCreateSchoolDialog by remember { mutableStateOf(false) }
+
     val filteredSchools = if (executedQuery.isBlank()) {
         emptyList()
     } else {
@@ -71,6 +77,22 @@ fun DashboardScreen(
     }
 
     val isSearchActive = executedQuery.isNotBlank()
+
+    if (showCreateSchoolDialog) {
+        CreateSchoolDialog(
+            onDismiss = {
+                showCreateSchoolDialog = false
+            },
+            onCreateSingle = {
+                showCreateSchoolDialog = false
+                onAddSchool()
+            },
+            onCreateBulk = {
+                showCreateSchoolDialog = false
+                onCreateBulkSchool()
+            }
+        )
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -128,7 +150,10 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Button(
-                            onClick = onAddSchool,
+                            onClick = {
+                                onAddSchool()
+//                                showCreateSchoolDialog = true
+                            },
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBBF24)),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
@@ -1312,5 +1337,260 @@ fun ListIcon(
                 cap = StrokeCap.Round
             )
         }
+    }
+}
+
+@Composable
+fun ChevronRightIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White
+) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        val chevron = Path().apply {
+            moveTo(size.width * 0.35f, size.height * 0.15f)
+            lineTo(size.width * 0.65f, size.height * 0.5f)
+            lineTo(size.width * 0.35f, size.height * 0.85f)
+        }
+
+        drawPath(
+            path = chevron,
+            color = tint,
+            style = Stroke(
+                width = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+    }
+}
+
+@Composable
+fun CreateSchoolDialog(
+    onDismiss: () -> Unit,
+    onCreateSingle: () -> Unit,
+    onCreateBulk: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = Color.White,
+        title = {
+            Text(
+                text = "Create School",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A)
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Choose how you want to create schools.",
+                    fontSize = 14.sp,
+                    color = Color(0xFF64748B)
+                )
+
+                // Single School
+                CreateSchoolOption(
+                    title = "Create Single School",
+                    description = "Add one school by entering its details.",
+                    icon = {
+                        AddBusinessIcon(
+                            modifier = Modifier.size(22.dp),
+                            tint = Color(0xFFD97706)
+                        )
+                    },
+                    onClick = onCreateSingle
+                )
+
+                // Bulk Schools
+                CreateSchoolOption(
+                    title = "Create Bulk Schools",
+                    description = "Upload a file to add multiple schools.",
+                    icon = {
+                        UploadIcon(
+                            modifier = Modifier.size(22.dp),
+                            tint = Color(0xFFD97706)
+                        )
+                    },
+                    onClick = onCreateBulk
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun CreateSchoolOption(
+    title: String,
+    description: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFF8FAFC),
+        border = BorderStroke(
+            1.dp,
+            Color(0xFFE2E8F0)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFFFEF3C7)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)) {
+                    icon()
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF0F172A)
+                )
+
+                Text(
+                    text = description,
+                    fontSize = 12.sp,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            ChevronRightIcon(
+                modifier = Modifier.size(18.dp),
+                tint = Color(0xFF94A3B8)
+            )
+        }
+    }
+}
+
+@Composable
+fun UploadIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White
+) {
+    Canvas(modifier = modifier.size(18.dp)) {
+
+        val strokeWidth = 2.dp.toPx()
+
+        // Upload arrow
+        val arrow = Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.65f)
+            lineTo(size.width * 0.5f, size.height * 0.15f)
+
+            moveTo(size.width * 0.25f, size.height * 0.4f)
+            lineTo(size.width * 0.5f, size.height * 0.15f)
+            lineTo(size.width * 0.75f, size.height * 0.4f)
+        }
+
+        drawPath(
+            path = arrow,
+            color = tint,
+            style = Stroke(
+                width = strokeWidth,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+
+        // Upload tray
+        val tray = Path().apply {
+            moveTo(size.width * 0.15f, size.height * 0.6f)
+            lineTo(size.width * 0.15f, size.height * 0.85f)
+            lineTo(size.width * 0.85f, size.height * 0.85f)
+            lineTo(size.width * 0.85f, size.height * 0.6f)
+        }
+
+        drawPath(
+            path = tray,
+            color = tint,
+            style = Stroke(
+                width = strokeWidth,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+    }
+}
+
+@Composable
+fun AddBusinessIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White
+) {
+    Canvas(modifier = modifier.size(18.dp)) {
+
+        val strokeWidth = 2.dp.toPx()
+
+        // Building structure
+        drawRect(
+            color = tint,
+            topLeft = Offset(
+                size.width * 0.15f,
+                size.height * 0.25f
+            ),
+            size = androidx.compose.ui.geometry.Size(
+                size.width * 0.7f,
+                size.height * 0.65f
+            ),
+            style = Stroke(width = strokeWidth)
+        )
+
+        // Building roof
+        val roof = Path().apply {
+            moveTo(size.width * 0.1f, size.height * 0.25f)
+            lineTo(size.width * 0.5f, size.height * 0.05f)
+            lineTo(size.width * 0.9f, size.height * 0.25f)
+        }
+
+        drawPath(
+            path = roof,
+            color = tint,
+            style = Stroke(
+                width = strokeWidth,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+
+        // Plus sign
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.5f, size.height * 0.4f),
+            end = Offset(size.width * 0.5f, size.height * 0.7f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round
+        )
+
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.35f, size.height * 0.55f),
+            end = Offset(size.width * 0.65f, size.height * 0.55f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round
+        )
     }
 }

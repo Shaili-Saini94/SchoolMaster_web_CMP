@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.web.schoolmaster.theme.SchoolMasterTheme
 import com.schoolmaster.auth.presentation.LoginScreen
 import com.schoolmaster.auth.presentation.LoginViewModel
+import com.schoolmaster.dashboard.presentation.CreateBulkSchoolScreen
 import com.schoolmaster.dashboard.presentation.CreateSchoolScreen
 import com.schoolmaster.dashboard.presentation.DashboardScreen
 import com.schoolmaster.dashboard.presentation.SchoolFilterListScreen
@@ -15,7 +16,9 @@ private enum class AppScreen {
     Dashboard,
     CreateSchool,
     UpdateSchool,
-    SchoolFilterList
+    SchoolFilterList,
+
+    CreateBulkSchool
 }
 
 @Composable
@@ -31,6 +34,7 @@ fun App() {
                     "CreateSchool" -> AppScreen.CreateSchool
                     "UpdateSchool" -> AppScreen.UpdateSchool
                     "SchoolFilterList" -> AppScreen.SchoolFilterList
+                    "CreateBulkSchool" -> AppScreen.CreateBulkSchool
                     else -> AppScreen.Dashboard
                 }
             )
@@ -46,6 +50,7 @@ fun App() {
                     AppScreen.CreateSchool -> "CreateSchool"
                     AppScreen.UpdateSchool -> "UpdateSchool"
                     AppScreen.SchoolFilterList -> "SchoolFilterList"
+                    AppScreen.CreateBulkSchool -> "CreateBulkSchool"
                     else -> "Dashboard"
                 }
             )
@@ -71,6 +76,10 @@ fun App() {
                     onAddSchool = {
                         loginViewModel.clearCreateSchoolState()
                         navigateTo(AppScreen.CreateSchool)
+                    },
+                    onCreateBulkSchool = {
+                        loginViewModel.clearCreateSchoolState()
+                        navigateTo(AppScreen.CreateBulkSchool)
                     },
                     onUpdateSchool = { schoolId ->
                         loginViewModel.clearUpdateSchoolState()
@@ -136,6 +145,20 @@ fun App() {
                         navigateTo(AppScreen.Dashboard)
                     },
                     onFilterSuccessfully = {
+                        // Handle the success case if needed
+                    }
+                )
+
+                AppScreen.CreateBulkSchool -> CreateBulkSchoolScreen(
+                    viewModel = loginViewModel,
+                    userEmail = loginViewModel.uiState.value.username.ifBlank { "admin" },
+                    onBackDashboard = { navigateTo(AppScreen.Dashboard) },
+                    onLogout = {
+                        loginViewModel.reset()
+                        isLoggedIn = false
+                        navigateTo(AppScreen.Dashboard)
+                    },
+                    onCreateSchoolSuccessfully = {
                         // Handle the success case if needed
                     }
                 )
